@@ -27,3 +27,5 @@ test('individual runes, either tree and shard locks survive reoptimization witho
 test('illegal duplicate row locks fail explicitly; fullBuild synchronizes both modules',()=>{const s=initialScenario(data);s.player.runes=calculateOptimalRunes(s,data,100);s.player.runes.selected.push(8005);s.player.runes.locks={runes:[8005,8008]};assert.throws(()=>calculateOptimalRunes(s,data,50),/mesma linha/);
  s.player=fighter(data,'Jinx');s.weights={offense:0,defense:100,utility:0};assert.deepEqual(fullBuild(s,data).runes,calculateOptimalRunes(s,data,s.weights,true));s.weights={offense:100,defense:0,utility:0};assert.equal(fullBuild(s,data).runes.primary,8000);
 });
+
+test('Urgot automatic rune optimization excludes Lethal Tempo at every preference weight',()=>{const s=initialScenario(data);s.player=fighter(data,'Urgot');for(let value=0;value<=100;value++){const page=calculateOptimalRunes(s,data,value,true);assert.ok(!page.selected.includes(8008),`Lethal Tempo selected at weight ${value}`);}});

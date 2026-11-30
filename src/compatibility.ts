@@ -11,6 +11,7 @@ export function kitFor(f:Fighter,data:Dataset):KitCapabilities {
 }
 export function runeCompatible(id:number,f:Fighter,data:Dataset):{allowed:boolean;reason:string} {
  const k=kitFor(f,data);
+ if(id===8008&&f.champion==='Urgot')return {allowed:false,reason:'Ritmo Fatal não é recomendado para Urgot: a cadência do W não justifica priorizar esta runa no perfil atual.'};
  if(id===8226&&!k.mana)return {allowed:false,reason:'Faixa de Fluxo de Mana exige mana.'};
  if(id===8009&&!k.mana&&!k.energy)return {allowed:false,reason:'Presença de Espírito restaura mana/energia; recurso incompatível.'};
  if(id===8439&&!k.hardCC)return {allowed:false,reason:'Pós-choque exige imobilização confirmada no kit.'};
