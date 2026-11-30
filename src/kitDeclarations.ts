@@ -60,7 +60,7 @@ export const kitDeclarations:Record<string,KitDeclaration>={
   W:{name:'Harsh Lesson',role:'ataque fortalecido com avanço e comando para tentáculos golpearem',damageModel:'partial',notes:'Bônus físico baseado na vida máxima do alvo, com escala por rank e AD total, implementado. Dano mínimo, limite contra não campeões, ataque básico e golpes de tentáculo pendentes.'},
   E:{name:'Test of Spirit',role:'projétil que extrai espírito; dano ao espírito é parcialmente replicado no campeão',damageModel:'partial',notes:'Vínculo de 7s e eco de 25–45% (+8% por 100 AD) do dano pré-mitigação, limitado pela vida restante do espírito; a vida do espírito é reduzida pelo dano após mitigação pelas resistências. Implementado; vessel, lentidão e tentáculos autônomos pendentes.'},
   R:{name:'Leap of Faith',role:'dano físico em área e invocação de tentáculos por campeão atingido',damageModel:'partial',notes:'Impacto físico inicial e razão de DdA adicional implementados. Área, número de campeões atingidos, tentáculos invocados e ataques subsequentes pendentes.'}
- })
+ }),
 // Urgot: declaração do kit patch 16.23.1 — Summoner's Rift.
  // Fonte stats base: wiki.leagueoflegends.com/en-us/Urgot (imagem enviada pelo usuário em 27/11/2026).
  // Fonte habilidades: leagueoflegends.fandom.com/wiki/Urgot/LoL (imagens enviadas pelo usuário em 27/11/2026).
