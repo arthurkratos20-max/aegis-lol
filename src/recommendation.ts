@@ -31,7 +31,24 @@ const CORE:Record<Profile,string[]>={
  fighterAD:['3071','3161','3053','3748','3153','3078'],fighterAP:['4633','6653','3116','3115','3157'],assassinAD:['3142','6692','6698','6695'],assassinAP:['3152','3089','3135','3157'],
  mageControl:['6655','3003','3135','3157','3102'],mageBurn:['6653','3116','3135','3157'],mageBurst:['6655','3089','3135','3157'],tank:['3084','6665','3748','2502','3065','3075'],marksman:['3031','3094','3072','3036','3046','3032','6676','3508','3153']
 };
-const SPECIFIC:Record<string,string[]>={Ezreal:['3078','3004','3161','6692'],Shen:['3748','3084','6665','3065','3071','3181','3153'],Yasuo:['3153','3031','3072'],Yone:['3153','3031','3072'],Riven:['6692','3071','3161','3053'],Darius:['3078','3053','3071','3161'],Kaisa:['3124','3115','3031'],KogMaw:['3153','3124','3072'],Vayne:['3153','3124','3072'],Varus:['3153','3124','3072']};
+// Urgot: Black Cleaver (3071) → Sterak's Gage (3053) → Jak'Sho (6665) como core principal no patch 16.23.
+// Fonte: op.gg 16.23 (45.439 jogos Emerald+): 54,12% winrate com esse trio + Steelcaps.
+// 2502 (Unending Despair) e 3748 (Titanic Hydra) como expansão defensiva; 3033 para anti-cura situacional.
+const SPECIFIC:Record<string,string[]>={
+ Ezreal:['3078','3004','3161','6692'],
+ Shen:['3748','3084','6665','3065','3071','3181','3153'],
+ Yasuo:['3153','3031','3072'],
+ Yone:['3153','3031','3072'],
+ Riven:['6692','3071','3161','3053'],
+ Darius:['3078','3053','3071','3161'],
+ Kaisa:['3124','3115','3031'],
+ KogMaw:['3153','3124','3072'],
+ Vayne:['3153','3124','3072'],
+ Varus:['3153','3124','3072'],
+ // Urgot prioriza tanqueabilidade + penetração de armadura. W (Purge) a 3,0 ataques/s activa PTA em <1s,
+ // tornando Ritmo Fatal irrelevante e Conquistador subótimo pelo tempo de ramp-up.
+ Urgot:['3071','3053','6665','2502','3748','3033'],
+};
 export function enemyAxis(s:Scenario,data:Dataset):'physical'|'magic'|'mixed' {
  if(s.matchupUnknown)return 'mixed';
  const f=s.enemy;if(f.actions.length){let physical=0,magic=0;for(const a of f.actions){if(a.type==='physical')physical++;if(a.type==='magic')magic++;}if(physical>magic)return 'physical';if(magic>physical)return 'magic';}
@@ -46,6 +63,14 @@ export function runeSuggestion(profile:Profile,s:Scenario,data:Dataset,mode:Tact
  if(['assassinAD','assassinAP','mageBurst'].includes(profile)){primary=8100;secondary=8200;selected=[8112,8143,8140,8106,8226,8233];}
  if(['mageControl','mageBurn','supportDamage'].includes(profile)){primary=8200;secondary=8300;selected=[8229,8226,8210,8237,8345,8347];}
  if(s.player.champion==='Ezreal'){primary=8000;secondary=8200;selected=[8005,8009,9105,8014,8226,8210];}
+ // Urgot: Pressione um Ataque (8010) + Resolve secundária.
+ // W (Purge) a 3,0 ataques/s activa PTA em <1s; a vulnerabilidade de 8-12% amplifica cada
+ // disparo de Echoing Flames e habilidade seguinte. Bone Plating (8473) + Overgrowth (8451)
+ // resolvem a fragilidade em trades curtas no top, onde Disdain compromete corpo a corpo.
+ // Fonte: op.gg patch 16.23 (80,8% pick rate PTA, 51% winrate), mobalytics 16.23 (51,8% winrate).
+ // Runas internas: Triumph (8021), Legend: Bloodline (9104→escolha alta winrate) ou Alacrity (9104),
+ // Cut Down (8299) por alta vida base do Urgot (655–2389).
+ if(s.player.champion==='Urgot'){primary=8000;secondary=8400;selected=[8010,8021,9104,8299,8473,8451];}
  const tree=data.runes.find(t=>t.id===primary),second=data.runes.find(t=>t.id===secondary);
  if(!tree||!second)throw Error('Árvore de runas ausente no snapshot');
  // Resolve every primary slot in the actual snapshot; secondary choices occupy distinct slots.
@@ -69,7 +94,8 @@ export function recommend(s:Scenario,data:Dataset,mode:TacticalMode='balanced'):
  // No unrelated AP/utility champion receives Serpent's Fang as a universal answer.
  const valid=(id:string)=>itemEligible(id,data,s.player.champion)&&itemCompatible(id,s.player,data).allowed;
  const lockedCores=s.player.locked.filter(id=>itemEligible(id,data,s.player.champion)&&!isBoot(id,data));
- let boot=!kitFor(s.player,data).boots?null:s.player.boots==='none'?null:s.player.boots==='fixed'?(valid(s.player.fixedBoot)?s.player.fixedBoot:null):s.player.locked.find(id=>isBoot(id,data))??s.player.owned.find(id=>isBoot(id,data))??(profile==='marksman'?'3006':['enchanter','supportTank'].includes(profile)?'3158':axis==='physical'?'3047':axis==='magic'?'3111':isAP?'3020':'3158');
+ // Urgot usa Plated Steelcaps (3047) por padrão; eixo de dano físico do top confirma essa escolha.
+ let boot=!kitFor(s.player,data).boots?null:s.player.boots==='none'?null:s.player.boots==='fixed'?(valid(s.player.fixedBoot)?s.player.fixedBoot:null):s.player.locked.find(id=>isBoot(id,data))??s.player.owned.find(id=>isBoot(id,data))??(profile==='marksman'?'3006':['enchanter','supportTank'].includes(profile)?'3158':s.player.champion==='Urgot'?'3047':axis==='physical'?'3047':axis==='magic'?'3111':isAP?'3020':'3158');
  if(boot&&!valid(boot))boot=null;
  const capacity=Math.max(0,Math.min(3,s.slots-(boot?1:0)));
  const cores=[...new Set([...lockedCores,...pool.filter(valid)])].slice(0,capacity);
