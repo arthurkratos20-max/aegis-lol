@@ -26,6 +26,11 @@ export function calculateNative(node:CalcNode,spell:NativeSpell,rank:number,leve
  default:throw Error(`Calculation not implemented: ${node.__type}`);
  }
 }
+
+/** Urgot-specific helpers for nativeAction. */
+const URGOT_W_CD=[12,9,6,3,0];
+const URGOT_W_COST=[40,30,20,10,0];
+
 export const nativeOptions:Record<string,{key:SkillKey;spell:string;calculation:string;type:'physical'|'magic'|'true';label:string;kind?:'shield';automatic?:boolean;targetHP?:boolean;flatCalculation?:string;note:string}[]>={
  Shen:[{key:'Q',spell:'ShenQ',calculation:'BasePercentHealth',flatCalculation:'BaseFlatDamage',targetHP:true,type:'magic',label:'Q · bônus de um ataque normal',note:'Somente bônus mágico de um dos 3 ataques; ataque físico, shield, energia e AS não são duplicados.'},{key:'Q',spell:'ShenQ',calculation:'EmpPercentHealth',flatCalculation:'BaseFlatDamage',targetHP:true,type:'magic',label:'Q · bônus de um ataque fortalecido',note:'Requer lâmina atravessando o alvo; somente dano extra isolado.'},{key:'E',spell:'ShenE',calculation:'TauntDamage',type:'physical',label:'E · impacto',note:'Taunt e reembolso de energia não automatizados.'}],
  Ezreal:[{key:'Q',spell:'EzrealQ',calculation:'Damage',type:'physical',label:'Q · impacto',note:'Redução de cooldown 1.5s; procs on-hit e passive AS ainda não incluídos.'},{key:'E',spell:'EzrealE',calculation:'Damage',type:'magic',label:'E · impacto',note:'Sem reposicionamento geométrico.'},{key:'R',spell:'EzrealR',calculation:'Damage',type:'magic',label:'R · impacto em campeão',note:'Dano contra campeão do patch 26.23; sem colisões ou redução por unidades atravessadas.'},{key:'W',spell:'EzrealW',calculation:'Damage',type:'magic',automatic:false,label:'W · detonação confirmada',note:'Requer marca aplicada e detonada por ataque ou habilidade. Reembolso de mana não automatizado; não entra no índice automático.'}],
@@ -81,66 +86,70 @@ export const nativeOptions:Record<string,{key:SkillKey;spell:string;calculation:
   {key:'Q',spell:'IllaoiQ',calculation:'TentacleStrike',type:'physical',label:'Q · golpe de tentáculo',note:'9–200,12 por nível + 110% AD total + 40% AP, amplificado em 10–30% pelo rank de Q; um golpe isolado.'},
   {key:'R',spell:'IllaoiR',calculation:'Damage',type:'physical',label:'R · impacto inicial',note:'150/250/350 + 50% DdA adicional; sem área, tentáculos invocados ou golpes subsequentes.'}
  ],
- // Urgot — patch 16.23.1 — Summoner's Rift
- // Fonte: imagens wiki/fandom enviadas pelo usuário em 27/11/2026.
- // R (Fear Beyond Death) omitido: execução < 25% HP exige estado de tether não implementado no motor.
+ // ─── Urgot — patch 16.23.1 — Summoner's Rift ─────────────────────────────
+ // Fonte: imagens wiki/fandom enviadas pelo usuário em 27/11/2026, confirmadas por dodge.gg.
+ // Índices:
+ //  0 = P · Echoing Flames (um disparo — passiva escala por nível)
+ //  1 = Q · Corrosive Charge
+ //  2 = W · Purge (um disparo)
+ //  3 = E · Disdain (escudo — kind:'shield')
+ //  4 = E · Disdain (dano de passagem)
+ //  5 = R · Fear Beyond Death (impacto inicial do projétil)
  Urgot:[
-  // índice 0: P — Echoing Flames (um disparo por perna, em ataque básico)
-  // key='Q' é o slot de rank mais próximo; a passiva não tem rank próprio no Data Dragon — usa nível.
-  // O nativeAction especial do Urgot ignora o uiSpell para cooldown/custo (a passiva não tem).
   {key:'Q',spell:'UrgotPassive',calculation:'EchoingFlamesDamage',type:'physical',automatic:false,
    label:'P · Echoing Flames (um disparo)',
-   note:'Passiva: AD 40–100% + HP máx 2–6% por nível (linear). Cooldown por perna 30/20/10/5/2,5s por nível não modelado; limite contra monstros 100–360 pendente. Use o nível do campeão; o rank aqui é ignorado — a escala é por nível.'},
-  // índice 1: Q — Corrosive Charge
+   note:'AD 40–100% + HP máx alvo 2–6% por nível (linear). Cooldown por perna 30/20/10/5/2,5s não modelado. Rank ignorado; escala é por nível.'},
   {key:'Q',spell:'UrgotQ',calculation:'Damage',type:'physical',
    label:'Q · Corrosive Charge',
-   note:'25/70/115/160/205 + 70% DdA adicional. Detonação 0,3s, slow 45–65% por 1,25s e área de 210 não simulados.'},
-  // índice 2: W — Purge (um disparo do modo automático)
+   note:'25/70/115/160/205 + 70% DdA adicional. Detonação 0,3s, slow 45–65% e área 210 não simulados.'},
   {key:'W',spell:'UrgotW',calculation:'PurgeShotDamage',type:'physical',automatic:false,
    label:'W · Purge (um disparo)',
-   note:'12 + 20/23,5/27/30,5/34% AD total por disparo. Mínimo 50 contra monstros e minions. Aplica on-hit/on-attack a 50%; não pode criticar. Cadência 3,0 ataques/s e integração com on-hit ainda não simulados. Recarga 12/9/6/3/0s (rank 5 = togglável permanentemente).'},
-  // índice 3: E — Disdain (escudo)
+   note:'12 + 20/23,5/27/30,5/34% AD total. On-hit a 50% e cadência 3,0 ataques/s não simulados.'},
   {key:'E',spell:'UrgotE',calculation:'DisdainShield',type:'physical',kind:'shield',automatic:false,
    label:'E · Disdain (escudo)',
-   note:'55/75/95/115/135 + 135% DdA adicional + 13,5% vida bônus. Dash, lançamento ao ar por 1s e custo progressivo de mana não simulados. Passe bonusHP nos stats para o componente de vida bônus.'},
+   note:'55/75/95/115/135 + 135% DdA adicional + 13,5% vida bônus. Duração 4s. Dash, stun e custo progressivo não simulados.'},
+  {key:'E',spell:'UrgotE',calculation:'DisdainDamage',type:'physical',automatic:false,
+   label:'E · Disdain (dano de passagem)',
+   note:'90/120/150/180/210 + 100% DdA adicional a campeões na passagem do dash. Stun de 1,5s e flip não simulados.'},
+  {key:'R',spell:'UrgotR',calculation:'InitialImpact',type:'physical',automatic:false,
+   label:'R · Fear Beyond Death (impacto inicial)',
+   note:'100/225/350 + 50% DdA adicional. Tether de 4s, slow progressivo 0–75%, recast e execução < 25% HP são estado futuro pendente.'},
  ],
 };
+
 export function nativeAction(f:Fighter,data:Dataset,index:number):Action{
  const opt=nativeOptions[f.champion]?.[index];if(!opt)throw Error('Adapter not found');
- // Urgot: a passiva (UrgotPassive) e o W (UrgotW) não têm uiSpell correspondente no Data Dragon (slot -1).
- // Para essas opções, cooldown e custo vêm do adaptador oficial diretamente (zero aqui — gerenciados pelo motor/cooldown por perna).
  const isUrgotPassive=f.champion==='Urgot'&&opt.spell==='UrgotPassive';
  const isUrgotW=f.champion==='Urgot'&&opt.spell==='UrgotW';
  const spell=data.mechanics?.[f.champion]?.spells[opt.spell];
  if(!spell&&!officialAdapterFor(f.champion,opt.spell,opt.calculation,data.version))throw Error('Source snapshot absent');
  const rank=f.skills.slice(0,f.level).filter(k=>k===opt.key).length;
- // Para a passiva do Urgot, rank=1 sempre (escala por nível, não por rank da habilidade).
  const effectiveRank=isUrgotPassive?1:rank;
  if(!effectiveRank)throw Error('Habilidade não evoluída no nível atual');
  const slotIndex=['Q','W','E','R'].indexOf(opt.key);
  const uiSpell=(!isUrgotPassive&&!isUrgotW&&slotIndex>=0)?data.champions[f.champion].spells[slotIndex]:null;
+ const cooldown=isUrgotPassive?0:isUrgotW?URGOT_W_CD[Math.max(0,rank-1)]:uiSpell?.cooldown[effectiveRank-1]??0;
+ const cost=isUrgotPassive?0:isUrgotW?URGOT_W_COST[Math.max(0,rank-1)]:uiSpell?.cost[effectiveRank-1]??0;
  return {
   id:crypto.randomUUID(),at:0,kind:opt.kind??'spell',key:opt.key,name:opt.label,type:opt.type,
-  formula:{...EMPTY_FORMULA},
-  cooldown:isUrgotPassive?0:isUrgotW?[12,9,6,3,0][Math.max(0,rank-1)]:uiSpell?.cooldown[effectiveRank-1]??0,
-  cost:isUrgotPassive?0:isUrgotW?[40,30,20,10,0][Math.max(0,rank-1)]:uiSpell?.cost[effectiveRank-1]??0,
-  cast:0,duration:opt.kind==='shield'?4:0,hit:1,
+  formula:{...EMPTY_FORMULA},cooldown,cost,cast:0,
+  duration:opt.kind==='shield'?4:0,hit:1,
   onHit:f.champion==='Ezreal'&&opt.key==='Q',
   custom:false,coverage:'testing',
   cooldownReduction:f.champion==='Ezreal'&&opt.key==='Q'?1.5:undefined,
   native:{spell:opt.spell,calculation:opt.calculation,targetHP:opt.targetHP,flatCalculation:opt.flatCalculation}
  };
 }
+
 export function nativeDamage(a:Action,f:Fighter,data:Dataset,actor:Stats,target:Stats):number{
  if(!a.native)return 0;
  const rank=f.skills.slice(0,f.level).filter(k=>k===a.key).length;
- // Passiva do Urgot escala por nível, não por rank — usa rank=1 e nível real.
  const effectiveRank=f.champion==='Urgot'&&a.native.spell==='UrgotPassive'?1:rank;
  if(!effectiveRank)throw Error('Native skill rank is zero');
  const official=officialAdapterFor(f.champion,a.native.spell,a.native.calculation,data.version);
  if(official){
   const baseStats=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);
-  const bonusHP=Math.max(0,actor.hp-(baseStats.hp));
+  const bonusHP=Math.max(0,actor.hp-baseStats.hp);
   return evaluateOfficialAdapter(official,effectiveRank,{
    ap:actor.ap,bonusAD:Math.max(0,actor.ad-baseStats.ad),ad:actor.ad,
    bonusHP,targetMaxHP:target.hp,level:f.level
