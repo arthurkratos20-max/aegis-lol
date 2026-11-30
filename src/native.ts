@@ -37,11 +37,11 @@ export const nativeOptions:Record<string,{key:SkillKey;spell:string;calculation:
  Bard:[{key:'Q',spell:'BardQ',calculation:'Damage',type:'magic',label:'Q · Prisão Cósmica (um impacto)',note:'Fórmula oficial 26.23. Requer acerto confirmado; colisão, segundo alvo, atordoamento e passiva não simulados.'}],
  MasterYi:[{key:'Q',spell:'MasterYiQ',calculation:'Damage',type:'physical',label:'Q · dano padrão (um alvo)',note:'Fórmula oficial 26.23: 20/40/60/80/100 + 60% AD total. Não simula crítico, múltiplos acertos nem efeitos ao contato.'},{key:'Q',spell:'MasterYiQ',calculation:'MaxSingleTargetDamage',type:'physical',automatic:false,label:'Q · máximo em um único alvo',note:'Fórmula oficial 26.23: 35/70/105/140/175 + 105% AD total. Variante manual; crítico adicional, efeitos ao contato e distribuição de alvos não simulados.'}],
  Graves:[
-  {key:'Q',spell:'GravesQ',calculation:'InitialHit',type:'physical',label:'Q · impacto inicial',note:'Summoner's Rift: 50/75/100/125/150 + 65% DdA adicional.'},
-  {key:'Q',spell:'GravesQ',calculation:'Detonation',type:'physical',automatic:false,label:'Q · detonação',note:'Summoner's Rift: 80/125/170/215/260 + 55/70/85/100/115% DdA adicional; não soma automaticamente ao impacto.'},
-  {key:'W',spell:'GravesW',calculation:'Impact',type:'magic',label:'W · impacto inicial',note:'Summoner's Rift: 60/110/160/210/260 + 60% AP; nuvem/slow/nearsight pendentes.'},
-  {key:'R',spell:'GravesR',calculation:'DirectHit',type:'physical',label:'R · impacto direto',note:'Summoner's Rift: 275/425/575 + 150% DdA adicional.'},
-  {key:'R',spell:'GravesR',calculation:'ConeExplosion',type:'physical',automatic:false,label:'R · explosão em cone',note:'Summoner's Rift: 200/320/440 + 120% DdA adicional; variante separada.'},
+  {key:'Q',spell:'GravesQ',calculation:'InitialHit',type:'physical',label:'Q · impacto inicial',note:'Summoner\'s Rift: 50/75/100/125/150 + 65% DdA adicional.'},
+  {key:'Q',spell:'GravesQ',calculation:'Detonation',type:'physical',automatic:false,label:'Q · detonação',note:'Summoner\'s Rift: 80/125/170/215/260 + 55/70/85/100/115% DdA adicional; não soma automaticamente ao impacto.'},
+  {key:'W',spell:'GravesW',calculation:'Impact',type:'magic',label:'W · impacto inicial',note:'Summoner\'s Rift: 60/110/160/210/260 + 60% AP; nuvem/slow/nearsight pendentes.'},
+  {key:'R',spell:'GravesR',calculation:'DirectHit',type:'physical',label:'R · impacto direto',note:'Summoner\'s Rift: 275/425/575 + 150% DdA adicional.'},
+  {key:'R',spell:'GravesR',calculation:'ConeExplosion',type:'physical',automatic:false,label:'R · explosão em cone',note:'Summoner\'s Rift: 200/320/440 + 120% DdA adicional; variante separada.'},
   {key:'E',spell:'GravesE',calculation:'Activate',type:'physical',label:'E · Quickdraw / True Grit',note:'Ativa um stack de armadura e resistência mágica por 4s; recarga de munição e redução de cooldown por pellets pendentes.'}
  ],
  Gwen:[
@@ -69,9 +69,6 @@ export const nativeOptions:Record<string,{key:SkillKey;spell:string;calculation:
   {key:'W',spell:'HeimerdingerW',calculation:'FirstRocket',type:'magic',label:'W · primeiro foguete',note:'50/75/100/125/150 + 55% AP; apenas um foguete, sem convergência ou dano reduzido dos seguintes.'},
   {key:'W',spell:'HeimerdingerW',calculation:'FullSalvo',type:'magic',automatic:false,label:'W · salva completa (5 foguetes, um campeão)',note:'90/135/180/225/270 + 103% AP contra um campeão: primeiro foguete + quatro subsequentes reduzidos. Variante manual, não soma ao primeiro foguete isolado; geometria e distribuição não simuladas.'},
   {key:'E',spell:'HeimerdingerE',calculation:'Impact',type:'magic',label:'E · impacto da granada',note:'60/100/140/180/220 + 60% AP; stun central e slow não simulados.'},
-  // R+Q e R+W usam key:'R' para resolver o rank de ultimate (3 ranks), não o rank de Q ou W.
-  // Correção: key era 'Q'/'W' — isso fazia nativeAction contar o rank de Q/W (5 ranks) e passar
-  // rank 5 a um adaptador com baseByRank de 3 elementos → 'Rank fora da tabela oficial'.
   {key:'R',spell:'HeimerdingerR',calculation:'ApexTurretShot',type:'magic',automatic:false,label:'R+Q · tiro da torreta Apex',note:'80/100/120 + 35% AP por ataque; não inclui duração/cadência.'},
   {key:'R',spell:'HeimerdingerR',calculation:'ApexTurretBeam',type:'magic',automatic:false,label:'R+Q · raio da torreta Apex',note:'100/140/180 + 70% AP; descarga isolada manual.'},
   {key:'R',spell:'HeimerdingerR',calculation:'RocketSwarm',type:'magic',automatic:false,label:'R+W · enxame completo (20 foguetes)',note:'503/697,5/892 + 183% AP contra um campeão; variante manual, sem geometria.'},
@@ -83,12 +80,77 @@ export const nativeOptions:Record<string,{key:SkillKey;spell:string;calculation:
   {key:'W',spell:'IllaoiW',calculation:'BonusMaxHealthDamage',type:'physical',label:'W · bônus de vida máxima',note:'3/3,5/4/4,5/5% da vida máxima + 0,035% por ponto de AD total; ataque básico e tentáculos não incluídos.'},
   {key:'Q',spell:'IllaoiQ',calculation:'TentacleStrike',type:'physical',label:'Q · golpe de tentáculo',note:'9–200,12 por nível + 110% AD total + 40% AP, amplificado em 10–30% pelo rank de Q; um golpe isolado.'},
   {key:'R',spell:'IllaoiR',calculation:'Damage',type:'physical',label:'R · impacto inicial',note:'150/250/350 + 50% DdA adicional; sem área, tentáculos invocados ou golpes subsequentes.'}
- ]
+ ],
+ // Urgot — patch 16.23.1 — Summoner's Rift
+ // Fonte: imagens wiki/fandom enviadas pelo usuário em 27/11/2026.
+ // R (Fear Beyond Death) omitido: execução < 25% HP exige estado de tether não implementado no motor.
+ Urgot:[
+  // índice 0: P — Echoing Flames (um disparo por perna, em ataque básico)
+  // key='Q' é o slot de rank mais próximo; a passiva não tem rank próprio no Data Dragon — usa nível.
+  // O nativeAction especial do Urgot ignora o uiSpell para cooldown/custo (a passiva não tem).
+  {key:'Q',spell:'UrgotPassive',calculation:'EchoingFlamesDamage',type:'physical',automatic:false,
+   label:'P · Echoing Flames (um disparo)',
+   note:'Passiva: AD 40–100% + HP máx 2–6% por nível (linear). Cooldown por perna 30/20/10/5/2,5s por nível não modelado; limite contra monstros 100–360 pendente. Use o nível do campeão; o rank aqui é ignorado — a escala é por nível.'},
+  // índice 1: Q — Corrosive Charge
+  {key:'Q',spell:'UrgotQ',calculation:'Damage',type:'physical',
+   label:'Q · Corrosive Charge',
+   note:'25/70/115/160/205 + 70% DdA adicional. Detonação 0,3s, slow 45–65% por 1,25s e área de 210 não simulados.'},
+  // índice 2: W — Purge (um disparo do modo automático)
+  {key:'W',spell:'UrgotW',calculation:'PurgeShotDamage',type:'physical',automatic:false,
+   label:'W · Purge (um disparo)',
+   note:'12 + 20/23,5/27/30,5/34% AD total por disparo. Mínimo 50 contra monstros e minions. Aplica on-hit/on-attack a 50%; não pode criticar. Cadência 3,0 ataques/s e integração com on-hit ainda não simulados. Recarga 12/9/6/3/0s (rank 5 = togglável permanentemente).'},
+  // índice 3: E — Disdain (escudo)
+  {key:'E',spell:'UrgotE',calculation:'DisdainShield',type:'physical',kind:'shield',automatic:false,
+   label:'E · Disdain (escudo)',
+   note:'55/75/95/115/135 + 135% DdA adicional + 13,5% vida bônus. Dash, lançamento ao ar por 1s e custo progressivo de mana não simulados. Passe bonusHP nos stats para o componente de vida bônus.'},
+ ],
 };
 export function nativeAction(f:Fighter,data:Dataset,index:number):Action{
- const opt=nativeOptions[f.champion]?.[index];if(!opt)throw Error('Adapter not found');const spell=data.mechanics?.[f.champion]?.spells[opt.spell];if(!spell&&!officialAdapterFor(f.champion,opt.spell,opt.calculation,data.version))throw Error('Source snapshot absent');const rank=f.skills.slice(0,f.level).filter(k=>k===opt.key).length;if(!rank)throw Error('Habilidade não evoluída no nível atual');const uiSpell=data.champions[f.champion].spells[['Q','W','E','R'].indexOf(opt.key)];
- return {id:crypto.randomUUID(),at:0,kind:opt.kind??'spell',key:opt.key,name:opt.label,type:opt.type,formula:{...EMPTY_FORMULA},cooldown:uiSpell.cooldown[rank-1]??0,cost:uiSpell.cost[rank-1]??0,cast:f.champion==='Gragas'&&opt.key==='W'?0.75:0,duration:opt.kind==='shield'?1.5:0,hit:1,onHit:f.champion==='Ezreal'&&opt.key==='Q',custom:false,coverage:'testing',cooldownReduction:f.champion==='Ezreal'&&opt.key==='Q'?1.5:undefined,native:{spell:opt.spell,calculation:opt.calculation,targetHP:opt.targetHP,flatCalculation:opt.flatCalculation}};
+ const opt=nativeOptions[f.champion]?.[index];if(!opt)throw Error('Adapter not found');
+ // Urgot: a passiva (UrgotPassive) e o W (UrgotW) não têm uiSpell correspondente no Data Dragon (slot -1).
+ // Para essas opções, cooldown e custo vêm do adaptador oficial diretamente (zero aqui — gerenciados pelo motor/cooldown por perna).
+ const isUrgotPassive=f.champion==='Urgot'&&opt.spell==='UrgotPassive';
+ const isUrgotW=f.champion==='Urgot'&&opt.spell==='UrgotW';
+ const spell=data.mechanics?.[f.champion]?.spells[opt.spell];
+ if(!spell&&!officialAdapterFor(f.champion,opt.spell,opt.calculation,data.version))throw Error('Source snapshot absent');
+ const rank=f.skills.slice(0,f.level).filter(k=>k===opt.key).length;
+ // Para a passiva do Urgot, rank=1 sempre (escala por nível, não por rank da habilidade).
+ const effectiveRank=isUrgotPassive?1:rank;
+ if(!effectiveRank)throw Error('Habilidade não evoluída no nível atual');
+ const slotIndex=['Q','W','E','R'].indexOf(opt.key);
+ const uiSpell=(!isUrgotPassive&&!isUrgotW&&slotIndex>=0)?data.champions[f.champion].spells[slotIndex]:null;
+ return {
+  id:crypto.randomUUID(),at:0,kind:opt.kind??'spell',key:opt.key,name:opt.label,type:opt.type,
+  formula:{...EMPTY_FORMULA},
+  cooldown:isUrgotPassive?0:isUrgotW?[12,9,6,3,0][Math.max(0,rank-1)]:uiSpell?.cooldown[effectiveRank-1]??0,
+  cost:isUrgotPassive?0:isUrgotW?[40,30,20,10,0][Math.max(0,rank-1)]:uiSpell?.cost[effectiveRank-1]??0,
+  cast:0,duration:opt.kind==='shield'?4:0,hit:1,
+  onHit:f.champion==='Ezreal'&&opt.key==='Q',
+  custom:false,coverage:'testing',
+  cooldownReduction:f.champion==='Ezreal'&&opt.key==='Q'?1.5:undefined,
+  native:{spell:opt.spell,calculation:opt.calculation,targetHP:opt.targetHP,flatCalculation:opt.flatCalculation}
+ };
 }
 export function nativeDamage(a:Action,f:Fighter,data:Dataset,actor:Stats,target:Stats):number{
- if(!a.native)return 0;const rank=f.skills.slice(0,f.level).filter(k=>k===a.key).length;if(!rank)throw Error('Native skill rank is zero');const official=officialAdapterFor(f.champion,a.native.spell,a.native.calculation,data.version);if(official){const baseStats=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);return evaluateOfficialAdapter(official,rank,{ap:actor.ap,bonusAD:Math.max(0,actor.ad-baseStats.ad),ad:actor.ad,targetMaxHP:target.hp,level:f.level})*(a.native.multiplier??1);}const spell=data.mechanics?.[f.champion]?.spells[a.native.spell];if(!spell)throw Error('Missing native snapshot');const base=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);const calc=spell.calculations[a.native.calculation];if(!calc)throw Error('Calculation missing');let damage=calculateNative(calc,spell,rank,f.level,actor,base);if(a.native.targetHP)damage*=target.hp;if(a.native.flatCalculation)damage+=calculateNative(spell.calculations[a.native.flatCalculation],spell,rank,f.level,actor,base);return damage*(a.native.multiplier??1);
+ if(!a.native)return 0;
+ const rank=f.skills.slice(0,f.level).filter(k=>k===a.key).length;
+ // Passiva do Urgot escala por nível, não por rank — usa rank=1 e nível real.
+ const effectiveRank=f.champion==='Urgot'&&a.native.spell==='UrgotPassive'?1:rank;
+ if(!effectiveRank)throw Error('Native skill rank is zero');
+ const official=officialAdapterFor(f.champion,a.native.spell,a.native.calculation,data.version);
+ if(official){
+  const baseStats=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);
+  const bonusHP=Math.max(0,actor.hp-(baseStats.hp));
+  return evaluateOfficialAdapter(official,effectiveRank,{
+   ap:actor.ap,bonusAD:Math.max(0,actor.ad-baseStats.ad),ad:actor.ad,
+   bonusHP,targetMaxHP:target.hp,level:f.level
+  })*(a.native.multiplier??1);
+ }
+ const spell=data.mechanics?.[f.champion]?.spells[a.native.spell];if(!spell)throw Error('Missing native snapshot');
+ const base=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);
+ const calc=spell.calculations[a.native.calculation];if(!calc)throw Error('Calculation missing');
+ let damage=calculateNative(calc,spell,effectiveRank,f.level,actor,base);
+ if(a.native.targetHP)damage*=target.hp;
+ if(a.native.flatCalculation)damage+=calculateNative(spell.calculations[a.native.flatCalculation],spell,effectiveRank,f.level,actor,base);
+ return damage*(a.native.multiplier??1);
 }
