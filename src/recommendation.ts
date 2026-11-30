@@ -63,14 +63,14 @@ export function runeSuggestion(profile:Profile,s:Scenario,data:Dataset,mode:Tact
  if(['assassinAD','assassinAP','mageBurst'].includes(profile)){primary=8100;secondary=8200;selected=[8112,8143,8140,8106,8226,8233];}
  if(['mageControl','mageBurn','supportDamage'].includes(profile)){primary=8200;secondary=8300;selected=[8229,8226,8210,8237,8345,8347];}
  if(s.player.champion==='Ezreal'){primary=8000;secondary=8200;selected=[8005,8009,9105,8014,8226,8210];}
- // Urgot: Pressione um Ataque (8010) + Resolve secundária.
+ // Urgot: Pressione o Ataque (8005) + Resolve secundária.
  // W (Purge) a 3,0 ataques/s activa PTA em <1s; a vulnerabilidade de 8-12% amplifica cada
  // disparo de Echoing Flames e habilidade seguinte. Bone Plating (8473) + Overgrowth (8451)
  // resolvem a fragilidade em trades curtas no top, onde Disdain compromete corpo a corpo.
  // Fonte: op.gg patch 16.23 (80,8% pick rate PTA, 51% winrate), mobalytics 16.23 (51,8% winrate).
  // Runas internas: Triumph (8021), Legend: Bloodline (9104→escolha alta winrate) ou Alacrity (9104),
  // Cut Down (8299) por alta vida base do Urgot (655–2389).
- if(s.player.champion==='Urgot'){primary=8000;secondary=8400;selected=[8010,8021,9104,8299,8473,8451];}
+ if(s.player.champion==='Urgot'){primary=8000;secondary=8400;selected=[8005,8021,9104,8299,8473,8451];}
  const tree=data.runes.find(t=>t.id===primary),second=data.runes.find(t=>t.id===secondary);
  if(!tree||!second)throw Error('Árvore de runas ausente no snapshot');
  // Resolve every primary slot in the actual snapshot; secondary choices occupy distinct slots.
