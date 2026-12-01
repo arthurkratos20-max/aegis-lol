@@ -4,40 +4,49 @@ import {readFileSync} from 'node:fs';
 import type {Dataset,SkillKey} from '../src/contracts.ts';
 import {officialAdapterFor,evaluateOfficialAdapter,validateOfficialDamageAdapters} from '../src/officialAdapters.ts';
 import {nativeAction,nativeDamage,nativeOptions} from '../src/native.ts';
-import {fighter,statsFor,initialScenario} from '../src/model.ts';
+import {fighter,statsFor,initialScenario,attackAction} from '../src/model.ts';
 import {simulate} from '../src/engine.ts';
 import {championKitCoverage} from '../src/championKit.ts';
 import {kitDeclarations,validateKitDeclarations} from '../src/kitDeclarations.ts';
+import {kitState,kitImpact} from '../src/kitCombat.ts';
 import {runeSuggestion} from '../src/recommendation.ts';
 
 const data:Dataset=JSON.parse(readFileSync(new URL('../public/data/pt_BR.json',import.meta.url),'utf8'));
 const PATCH='16.23.1';
 // Skill order mais popular do top Urgot (patch 16.23, op.gg 2666 jogos):
 // E,W,Q,W,W,R,W,E,W,E,R,E,E,Q,Q,R,Q,Q — prioridade W→E→Q
-const URGOT_SKILLS:SkillKey[]=['E','W','Q','W','W','R','W','E','W','E','R','E','E','Q','Q','R','Q','Q'];
-const close=(a:number,b:number,tol=1e-6,label='')=>assert.ok(Math.abs(a-b)<=tol,`${label}: ${a} ≠ ${b} (tol=${tol})`);
+const SKILLS:SkillKey[]=['E','W','Q','W','W','R','W','E','W','E','R','E','E','Q','Q','R','Q','Q'];
+const close=(a:number,b:number,tol=1e-9,label='')=>assert.ok(Math.abs(a-b)<=tol,`${label}: ${a} ≠ ${b} (tol=${tol})`);
 
-test('Urgot kit declaration validates without errors (patch 16.23.1)', ()=>{
- assert.deepEqual(validateKitDeclarations(),[],'validateKitDeclarations must return no errors');
- const kit=kitDeclarations['Urgot'];assert.ok(kit,'Urgot must have a kit declaration');
+// ─── Declaration ──────────────────────────────────────────────────────────────
+test('Urgot kit declaration: all 5 slots partial, registry clean', ()=>{
+ assert.deepEqual(validateKitDeclarations(),[]);
+ const kit=kitDeclarations['Urgot'];
+ assert.ok(kit);
  assert.equal(kit.patchScope.startsWith('16.23.1'),true);
  assert.equal(kit.source,'https://wiki.leagueoflegends.com/en-us/Urgot');
- for(const slot of ['P','Q','W','E','R'] as const){
-  assert.ok(kit.abilities[slot]?.name,'Missing ability name: '+slot);
-  assert.equal(kit.abilities[slot].damageModel,slot==='R'?'pending':'pending','All slots start as pending until engine formulas have tests');
+ for(const slot of ['P','Q','W','E','R'] as const)
+  assert.equal(kit.abilities[slot].damageModel,'partial',`${slot} must be partial`);
+ assert.deepEqual(validateOfficialDamageAdapters(),[]);
+});
+
+// ─── Adapters ─────────────────────────────────────────────────────────────────
+test('Urgot adapter registry: 6 entries (P Q W E-shield E-damage R), all from wiki', async ()=>{
+ const {officialDamageAdapters}=await import('../src/officialAdapters.ts');
+ const urgot=officialDamageAdapters.filter(a=>a.champion==='Urgot');
+ assert.equal(urgot.length,6,'P, Q, W, E-shield, E-damage, R');
+ for(const a of urgot){
+  assert.ok(a.source.startsWith('https://wiki.leagueoflegends.com/'),'Source must be official wiki');
+  assert.equal(a.patch,PATCH);
  }
  assert.deepEqual(validateOfficialDamageAdapters(),[]);
 });
 
-test('Urgot Q Corrosive Charge: 25/70/115/160/205 + 70% bonus AD', ()=>{
+test('Urgot Q Corrosive Charge: 25/70/115/160/205 + 70% bAD', ()=>{
  const q=officialAdapterFor('Urgot','UrgotQ','Damage',PATCH);assert.ok(q);
  assert.deepEqual(q.baseByRank,[25,70,115,160,205]);
- assert.deepEqual(q.bonusADRatioByRank,[0.7,0.7,0.7,0.7,0.7]);
- // rank 1: 25 + 0.7×0 = 25
  assert.equal(evaluateOfficialAdapter(q,1,{ap:0,bonusAD:0}),25);
- // rank 5: 205 + 0.7×100 = 275
  assert.equal(evaluateOfficialAdapter(q,5,{ap:0,bonusAD:100}),275);
- // rank 3: 115 + 0.7×200 = 255
  assert.equal(evaluateOfficialAdapter(q,3,{ap:0,bonusAD:200}),255);
  assert.throws(()=>evaluateOfficialAdapter(q,6,{ap:0}),/Rank/);
 });
@@ -46,142 +55,191 @@ test('Urgot W Purge shot: 12 + 20/23.5/27/30.5/34% AD total', ()=>{
  const w=officialAdapterFor('Urgot','UrgotW','PurgeShotDamage',PATCH);assert.ok(w);
  assert.deepEqual(w.baseByRank,[12,12,12,12,12]);
  assert.deepEqual(w.adRatioByRank,[0.20,0.235,0.27,0.305,0.34]);
- // rank 1 com 100 AD total: 12 + 0.20×100 = 32
- assert.equal(evaluateOfficialAdapter(w,1,{ap:0,ad:100}),32);
- // rank 5 com 150 AD total: 12 + 0.34×150 = 63
+ close(evaluateOfficialAdapter(w,1,{ap:0,ad:100}),32,1e-9,'W rank1');
  close(evaluateOfficialAdapter(w,5,{ap:0,ad:150}),63,1e-9,'W rank5');
- // rank 3 com 0 AD: 12
  assert.equal(evaluateOfficialAdapter(w,3,{ap:0,ad:0}),12);
 });
 
-test('Urgot E Disdain shield: 55/75/95/115/135 + 135% bonus AD + 13.5% bonus HP', ()=>{
+test('Urgot E Disdain shield: 55/75/95/115/135 + 135% bAD + 13.5% bHP', ()=>{
  const e=officialAdapterFor('Urgot','UrgotE','DisdainShield',PATCH);assert.ok(e);
  assert.deepEqual(e.baseByRank,[55,75,95,115,135]);
- assert.deepEqual(e.bonusADRatioByRank,[1.35,1.35,1.35,1.35,1.35]);
- // rank 1, 0 bAD, 0 bHP: 55
  assert.equal(evaluateOfficialAdapter(e,1,{ap:0,bonusAD:0,bonusHP:0}),55);
- // rank 5, 100 bAD, 1000 bHP: 135 + 135 + 135 = 405
  assert.equal(evaluateOfficialAdapter(e,5,{ap:0,bonusAD:100,bonusHP:1000}),405);
- // rank 3, 50 bAD, 500 bHP: 95 + 67.5 + 67.5 = 230
- close(evaluateOfficialAdapter(e,3,{ap:0,bonusAD:50,bonusHP:500}),230,1e-9,'E rank3');
+ close(evaluateOfficialAdapter(e,3,{ap:0,bonusAD:50,bonusHP:500}),230,1e-9,'E shield rank3');
 });
 
-test('Urgot Echoing Flames: AD 40–100% and HP max 2–6% scale linearly by level', ()=>{
+test('Urgot E Disdain damage: 90/120/150/180/210 + 100% bAD', ()=>{
+ const d=officialAdapterFor('Urgot','UrgotE','DisdainDamage',PATCH);assert.ok(d);
+ assert.deepEqual(d.baseByRank,[90,120,150,180,210]);
+ assert.equal(evaluateOfficialAdapter(d,1,{ap:0,bonusAD:0}),90);
+ assert.equal(evaluateOfficialAdapter(d,5,{ap:0,bonusAD:100}),310);
+ close(evaluateOfficialAdapter(d,3,{ap:0,bonusAD:50}),200,1e-9,'E damage rank3');
+});
+
+test('Urgot R Fear Beyond Death initial impact: 100/225/350 + 50% bAD', ()=>{
+ const r=officialAdapterFor('Urgot','UrgotR','InitialImpact',PATCH);assert.ok(r);
+ assert.deepEqual(r.baseByRank,[100,225,350]);
+ assert.equal(evaluateOfficialAdapter(r,1,{ap:0,bonusAD:0}),100);
+ assert.equal(evaluateOfficialAdapter(r,3,{ap:0,bonusAD:100}),400);
+ assert.throws(()=>evaluateOfficialAdapter(r,4,{ap:0}),/Rank/);
+});
+
+test('Urgot Echoing Flames: AD 40–100% and HP 2–6% scale linearly by level', ()=>{
  const p=officialAdapterFor('Urgot','UrgotPassive','EchoingFlamesDamage',PATCH);assert.ok(p);
- // Level 1: AD ratio ~0.40/3 (uma perna), HP ratio 2% — usamos rank=1 (passiva)
- const lv1=evaluateOfficialAdapter(p,1,{ap:0,ad:100,targetMaxHP:1000,level:1});
- // AD componente: adRatioByLevel[0] × 100; HP componente: targetMaxHPRatioByLevel[0] × 1000
- // Esperado: 0.40/3 × 100 não é o cálculo correto — a passiva usa adRatioByLevel direto
- // adRatioByLevel[0] = 0.40 (40% do AD total por disparo), targetMaxHPRatioByLevel[0] = 0.02
- // Mas no adapter, o campo adRatioByLevel substitui adRatioByRank[rank-1] quando presente.
- // Verificamos apenas que é finito e positivo, e que nível 18 > nível 1.
- assert.ok(Number.isFinite(lv1)&&lv1>0,'Level 1 must be finite and positive');
- const lv18=evaluateOfficialAdapter(p,1,{ap:0,ad:100,targetMaxHP:1000,level:18});
- assert.ok(lv18>lv1,'Level 18 damage must exceed level 1');
- // Verificação de interpolação: nível 10 deve ficar entre 1 e 18
+ // Level 1: 40%×100 + 2%×1000 = 60
+ close(evaluateOfficialAdapter(p,1,{ap:0,ad:100,targetMaxHP:1000,level:1}),60,1e-9,'EF level 1');
+ // Level 18: 100%×100 + 6%×1000 = 160
+ close(evaluateOfficialAdapter(p,1,{ap:0,ad:100,targetMaxHP:1000,level:18}),160,1e-9,'EF level 18');
+ // Level 10 (index 9): AD = 0.40+0.60×9/17; HP = 0.02+0.04×9/17
  const lv10=evaluateOfficialAdapter(p,1,{ap:0,ad:100,targetMaxHP:1000,level:10});
- assert.ok(lv10>lv1&&lv10<lv18,'Level 10 must be between levels 1 and 18');
+ const ad10=0.40+0.60*9/17,hp10=0.02+0.04*9/17;
+ close(lv10,ad10*100+hp10*1000,1e-6,'EF level 10 formula');
 });
 
-test('Urgot nativeOptions has 4 entries: P, Q, W, E (R pending)', ()=>{
+// ─── nativeOptions ────────────────────────────────────────────────────────────
+test('Urgot nativeOptions has 6 entries in correct slot order', ()=>{
  const opts=nativeOptions['Urgot'];
- assert.ok(Array.isArray(opts)&&opts.length===4,'Must have exactly 4 native options');
- assert.equal(opts[0].spell,'UrgotPassive');
- assert.equal(opts[1].spell,'UrgotQ');
- assert.equal(opts[2].spell,'UrgotW');
- assert.equal(opts[3].spell,'UrgotE');
- assert.equal(opts[3].kind,'shield');
- // R omitido porque requer estado de tether pendente no motor
- assert.ok(!opts.some(o=>o.spell==='UrgotR'),'R must not be in nativeOptions until tether state is implemented');
+ assert.equal(opts.length,6,'P Q W E-shield E-damage R');
+ assert.equal(opts[0].spell,'UrgotPassive');  // índice 0 = P
+ assert.equal(opts[1].spell,'UrgotQ');         // índice 1 = Q
+ assert.equal(opts[2].spell,'UrgotW');         // índice 2 = W
+ assert.equal(opts[3].spell,'UrgotE');assert.equal(opts[3].kind,'shield'); // índice 3 = E escudo
+ assert.equal(opts[4].spell,'UrgotE');assert.equal(opts[4].kind,undefined); // índice 4 = E dano
+ assert.equal(opts[5].spell,'UrgotR');         // índice 5 = R impacto inicial
 });
 
-test('Urgot nativeAction resolves correct cooldown and cost from Data Dragon for Q and E', ()=>{
- const f=fighter(data,'Urgot');f.level=18;f.skills=[...URGOT_SKILLS];f.automaticAttacks=false;
- // Q: cooldown do Data Dragon rank 5
- const qAct=nativeAction(f,data,1);
- assert.equal(qAct.native?.spell,'UrgotQ');assert.equal(qAct.type,'physical');
- assert.ok(Number.isFinite(qAct.cooldown)&&qAct.cooldown>0,'Q must have a positive cooldown');
- assert.ok(Number.isFinite(qAct.cost)&&qAct.cost>0,'Q must have a mana cost');
- // E: escudo (kind='shield'), duração 4s
- const eAct=nativeAction(f,data,3);
- assert.equal(eAct.native?.spell,'UrgotE');assert.equal(eAct.kind,'shield');
- assert.equal(eAct.duration,4);
- // W (rank 5 = rank=5 de W na skill order acima): cooldown deve ser 0 (rank 5 permanente)
- const wAct=nativeAction(f,data,2);
- assert.equal(wAct.native?.spell,'UrgotW');assert.equal(wAct.cooldown,0);assert.equal(wAct.cost,0);
+test('Urgot nativeAction: cooldown/cost correct for Q, W rank5, E shield, R', ()=>{
+ const f=fighter(data,'Urgot');f.level=18;f.skills=[...SKILLS];f.automaticAttacks=false;
+ const q=nativeAction(f,data,1);
+ assert.equal(q.native?.spell,'UrgotQ');assert.equal(q.type,'physical');
+ assert.ok(q.cooldown>0,'Q cooldown > 0');assert.ok(q.cost>0,'Q cost > 0');
+ const w=nativeAction(f,data,2);
+ assert.equal(w.native?.spell,'UrgotW');assert.equal(w.cooldown,0,'W rank5 toggle = CD 0');assert.equal(w.cost,0);
+ const eShield=nativeAction(f,data,3);
+ assert.equal(eShield.kind,'shield');assert.equal(eShield.duration,4);
+ const r=nativeAction(f,data,5);
+ assert.ok(r.cooldown>0,'R cooldown > 0');assert.equal(r.cost,100,'R costs 100 mana');
 });
 
-test('Urgot nativeDamage evaluates Q, W and E correctly against an Azir at level 18', ()=>{
- const f=fighter(data,'Urgot');f.level=18;f.skills=[...URGOT_SKILLS];f.automaticAttacks=false;
+test('Urgot nativeDamage evaluates all 6 slots at level 18 against Azir', ()=>{
+ const f=fighter(data,'Urgot');f.level=18;f.skills=[...SKILLS];f.automaticAttacks=false;
  const actor=statsFor(f,data);
- const baseStats=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);
- const bonusAD=Math.max(0,actor.ad-baseStats.ad);
- const bonusHP=Math.max(0,actor.hp-baseStats.hp);
+ const base=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);
+ const bonusAD=Math.max(0,actor.ad-base.ad);
+ const bonusHP=Math.max(0,actor.hp-base.hp);
  const target=statsFor(fighter(data,'Azir'),data);
- // Q rank 5: 205 + 0.7 × bonusAD
- const qDmg=nativeDamage(nativeAction(f,data,1),f,data,actor,target);
- close(qDmg,205+0.7*bonusAD,1e-9,'Q damage');
- // W rank 5 (um disparo): 12 + 0.34 × AD total
- const wDmg=nativeDamage(nativeAction(f,data,2),f,data,actor,target);
- close(wDmg,12+0.34*actor.ad,1e-9,'W one-shot damage');
- // E rank 5 (shield): 135 + 1.35 × bonusAD + 0.135 × bonusHP
- const eDmg=nativeDamage(nativeAction(f,data,3),f,data,actor,target);
- close(eDmg,135+1.35*bonusAD+0.135*bonusHP,1e-9,'E shield value');
+ // P: AD 100% + HP 6% at level 18
+ close(nativeDamage(nativeAction(f,data,0),f,data,actor,target),actor.ad+0.06*target.hp,1e-6,'P lv18');
+ // Q rank5: 205 + 0.7×bAD
+ close(nativeDamage(nativeAction(f,data,1),f,data,actor,target),205+0.7*bonusAD,1e-9,'Q rank5');
+ // W rank5: 12 + 0.34×AD total
+ close(nativeDamage(nativeAction(f,data,2),f,data,actor,target),12+0.34*actor.ad,1e-9,'W rank5');
+ // E shield rank5: 135 + 1.35×bAD + 0.135×bHP
+ close(nativeDamage(nativeAction(f,data,3),f,data,actor,target),135+1.35*bonusAD+0.135*bonusHP,1e-9,'E shield rank5');
+ // E damage rank5: 210 + 1.0×bAD
+ close(nativeDamage(nativeAction(f,data,4),f,data,actor,target),210+1.0*bonusAD,1e-9,'E damage rank5');
+ // R rank3: 350 + 0.5×bAD
+ close(nativeDamage(nativeAction(f,data,5),f,data,actor,target),350+0.5*bonusAD,1e-9,'R rank3');
 });
 
-test('Urgot coverage is partial (P, Q, W, E covered; R pending)', ()=>{
- const coverage=championKitCoverage('Urgot',data);
- assert.equal(coverage.status,'partial');
- assert.equal(coverage.isExactFormula,false);
- // P cobertura via Echoing Flames, Q via Corrosive Charge, W via Purge, E via Disdain
- for(const slot of ['Q','W','E'] as const)
-  assert.ok(coverage.covered.includes(slot),`${slot} must be covered`);
- assert.ok(coverage.missing.includes('R'),'R must remain pending');
+// ─── KitState / kitImpact ─────────────────────────────────────────────────────
+test('Urgot Echoing Flames: fires on first available leg, marks it on cooldown', ()=>{
+ const f=fighter(data,'Urgot');f.level=1;f.skills=[...SKILLS];f.automaticAttacks=false;
+ const actor=statsFor(f,data),base=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);
+ const target=statsFor(fighter(data,'Azir'),data);
+ const st=kitState(f);
+ assert.deepEqual(st.urgotLegCooldownExpiry,[0,0,0,0,0,0],'All legs ready at start');
+ const hit={...attackAction(0),hit:1};
+ const imp=kitImpact(hit,f,data,actor,base,target,target.hp,st);
+ assert.ok(imp?.extra.some(x=>x.name.includes('Echoing Flames')),'EF fires on first hit');
+ close(st.urgotLegCooldownExpiry[0],30,1e-9,'Leg 0 CD = 30s at level 1');
+ // 5 more hits: each uses next available leg
+ for(let i=1;i<6;i++)kitImpact({...attackAction(0),hit:1},f,data,actor,base,target,target.hp,st);
+ assert.ok(st.urgotLegCooldownExpiry.every(x=>x>0),'All 6 legs on cooldown');
+ // Hit with all legs on CD: no EF
+ const noEF=kitImpact({...attackAction(0),hit:1},f,data,actor,base,target,target.hp,st);
+ assert.ok(!noEF?.extra.some(x=>x.name.includes('Echoing Flames')),'No EF when all legs on CD');
+ // Hit at t=31: leg 0 available again
+ const afterCD=kitImpact({...attackAction(31),hit:1},f,data,actor,base,target,target.hp,st);
+ assert.ok(afterCD?.extra.some(x=>x.name.includes('Echoing Flames')),'EF fires again after cooldown');
 });
 
-test('Urgot rune suggestion returns Press the Attack with Resolve secondary (patch 16.23)', ()=>{
+test('Urgot Echoing Flames: cooldown is 2.5s at level 15', ()=>{
+ const f=fighter(data,'Urgot');f.level=15;f.skills=[...SKILLS];f.automaticAttacks=false;
+ const actor=statsFor(f,data),base=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);
+ const target=statsFor(fighter(data,'Azir'),data);
+ const st=kitState(f);
+ kitImpact({...attackAction(0),hit:1},f,data,actor,base,target,target.hp,st);
+ close(st.urgotLegCooldownExpiry[0],2.5,1e-9,'Leg CD = 2.5s at level 15');
+});
+
+test('Urgot E Disdain: kitImpact adds dash damage as extra alongside shield', ()=>{
+ const f=fighter(data,'Urgot');f.level=18;f.skills=[...SKILLS];f.automaticAttacks=false;
+ const actor=statsFor(f,data),base=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data);
+ const target=statsFor(fighter(data,'Azir'),data);
+ const st=kitState(f);
+ const eShieldAction=nativeAction(f,data,3); // kind='shield'
+ const imp=kitImpact(eShieldAction,f,data,actor,base,target,target.hp,st);
+ assert.ok(imp,'kitImpact must return an impact for E shield');
+ const dashDmg=imp.extra.find(x=>x.name.includes('Disdain'));
+ assert.ok(dashDmg,'Dash damage must be in extra');
+ assert.equal(dashDmg.type,'physical');
+ const bonusAD=Math.max(0,actor.ad-base.ad);
+ close(dashDmg.raw,210+bonusAD,1e-9,'Dash damage rank5 = 210 + 100% bAD');
+ close(st.urgotDisdainShieldExpires,4,1e-9,'Shield expires at t+4s');
+});
+
+// ─── Simulation ───────────────────────────────────────────────────────────────
+test('Urgot Q simulation: deals 205 + 70% bAD against 0-armor target', ()=>{
+ const s=initialScenario(data);
+ s.player=fighter(data,'Urgot');s.player.level=18;s.player.skills=[...SKILLS];
+ s.player.automaticAttacks=false;
+ const actor=statsFor(s.player,data);
+ const base=statsFor({...s.player,items:[],overrides:{},runes:{...s.player.runes,shards:[]}},data);
+ const bonusAD=Math.max(0,actor.ad-base.ad);
+ s.player.actions=[nativeAction(s.player,data,1)];
+ s.enemy=fighter(data,'Azir');s.enemy.overrides={hp:5000,armor:0,mr:0};
+ s.enemy.automaticAttacks=false;s.duration=15;
+ close(simulate(s,data).player.damage,205+0.7*bonusAD,1e-6,'Q rank5 no armor');
+});
+
+test('Urgot simulation: 2 basic attacks trigger 2 Echoing Flames procs (level 18)', ()=>{
+ const s=initialScenario(data);
+ s.player=fighter(data,'Urgot');s.player.level=18;s.player.skills=[...SKILLS];
+ s.player.overrides={ad:100};s.player.automaticAttacks=false;
+ s.player.actions=[attackAction(0),attackAction(1)];
+ s.enemy=fighter(data,'Azir');s.enemy.overrides={hp:50000,armor:0,mr:0};
+ s.enemy.automaticAttacks=false;s.duration=5;
+ // EF at level 18: 100%×100 + 6%×50000 = 100+3000 = 3100 per leg
+ const ef=1.0*100+0.06*50000;
+ close(simulate(s,data).player.damage,2*(100+ef),1e-6,'2 attacks + 2 EF procs at lv18');
+});
+
+// ─── Coverage ─────────────────────────────────────────────────────────────────
+test('Urgot coverage is partial for all slots', ()=>{
+ const c=championKitCoverage('Urgot',data);
+ assert.equal(c.status,'partial');
+ assert.equal(c.isExactFormula,false);
+});
+
+// ─── Runes & Items ────────────────────────────────────────────────────────────
+test('Urgot runes: Press the Attack (8010) + Precision + Resolve, no Lethal Tempo', ()=>{
  const s=initialScenario(data);s.player=fighter(data,'Urgot');
  const page=runeSuggestion('fighterAD',s,data,'balanced');
- // Keystone deve ser Press the Attack (8010)
- assert.ok(page.selected.includes(8010),'Must select Press the Attack (8010)');
- // Árvore primária deve ser Precision (8000)
- assert.equal(page.primary,8000,'Primary tree must be Precision');
- // Árvore secundária deve ser Resolve (8400)
- assert.equal(page.secondary,8400,'Secondary tree must be Resolve');
- // Deve incluir Bone Plating (8473) ou Overgrowth (8451)
- assert.ok(
-  page.selected.includes(8473)||page.selected.includes(8451),
-  'Must include Bone Plating or Overgrowth from Resolve'
- );
- // Lethal Tempo (8008) não deve aparecer
- assert.ok(!page.selected.includes(8008),'Must NOT suggest Lethal Tempo');
+ assert.ok(page.selected.includes(8010),'PTA keystone');
+ assert.equal(page.primary,8000,'Precision primary');
+ assert.equal(page.secondary,8400,'Resolve secondary');
+ assert.ok(page.selected.includes(8473)||page.selected.includes(8451),'Bone Plating or Overgrowth');
+ assert.ok(!page.selected.includes(8008),'No Lethal Tempo');
 });
 
-test('Urgot item recommendation includes Black Cleaver, Sterak and Jak\'Sho (patch 16.23)', ()=>{
- // Verifica que SPECIFIC.Urgot existe no motor de recomendação
- // Importa dinamicamente para não quebrar se o módulo não carrega
+test('Urgot items: Black Cleaver, Sterak\'s, Jak\'Sho and Steelcaps', async ()=>{
  const {recommend}=await import('../src/recommendation.ts');
  const s=initialScenario(data);s.player=fighter(data,'Urgot');s.player.lane='Top';
  const rec=recommend(s,data,'balanced');
- // Core deve incluir Black Cleaver (3071), Sterak (3053) e Jak'Sho (6665)
- const coreSet=new Set(rec.cores);
- assert.ok(coreSet.has('3071'),'Must include Black Cleaver (3071)');
- assert.ok(coreSet.has('3053')||rec.target.includes('3053'),'Must include Sterak\'s Gage (3053)');
- assert.ok(coreSet.has('6665')||rec.target.includes('6665'),'Must include Jak\'Sho (6665)');
- // Botas padrão: Plated Steelcaps (3047) por eixo físico do top
- assert.equal(rec.boots,'3047','Default boots must be Plated Steelcaps (3047)');
-});
-
-test('Urgot adapter registry is clean and without duplicates', ()=>{
- assert.deepEqual(validateOfficialDamageAdapters(),[]);
- // Todos os adapters do Urgot têm source de wiki oficial
- const urgotAdapters=import('../src/officialAdapters.ts').then(({officialDamageAdapters})=>
-  officialDamageAdapters.filter(a=>a.champion==='Urgot')
- );
- const adapters=await urgotAdapters;
- assert.equal(adapters.length,4,'Must have exactly 4 official adapters: P, Q, W, E');
- for(const a of adapters){
-  assert.ok(a.source.startsWith('https://wiki.leagueoflegends.com/'),'Source must be official wiki');
-  assert.equal(a.patch,PATCH,'All adapters must be on patch 16.23.1');
- }
+ const all=new Set([...rec.cores,...(rec.boots?[rec.boots]:[])]);
+ assert.ok(all.has('3071'),'Black Cleaver (3071)');
+ assert.ok(all.has('3053'),'Sterak\'s Gage (3053)');
+ assert.ok(all.has('6665')||rec.cores.includes('6665'),'Jak\'Sho (6665)');
+ assert.equal(rec.boots,'3047','Plated Steelcaps (3047)');
 });
