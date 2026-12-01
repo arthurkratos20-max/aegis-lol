@@ -22,7 +22,7 @@ test('Gragas Q standard Summoner\'s Rift minimum and fully fermented impacts are
  const r=officialAdapterFor('Gragas','GragasR','Damage','16.23.1');assert.ok(r);assert.equal(evaluateOfficialAdapter(r,3,{ap:100}),480);
  const f=fighter(data,'Gragas');f.level=1;f.skills=['Q','W','E','Q','Q','R','Q','W','Q','W','R','W','W','E','E','R','E','E'] as SkillKey[];f.actions=[];f.automaticAttacks=false;
  const actor=statsFor(f,data),target=statsFor(fighter(data,'Azir'),data);
- // índice 0 = Damage (mínimo), índice 1 = HalfFermentedDamage (125%), índice 2 = MaxFermentedDamage (150%)
+ // indice 0 = Damage (minimo), indice 1 = HalfFermentedDamage (125%), indice 2 = MaxFermentedDamage (150%)
  const minimum=nativeAction(f,data,0),fermented=nativeAction(f,data,2);
  assert.equal(nativeDamage(minimum,f,data,actor,target),80+0.8*actor.ap);assert.equal(nativeDamage(fermented,f,data,actor,target),120+1.2*actor.ap);
  const fW={...f,level:18,skills:['Q','W','E','W','W','R','W','Q','Q','W','R','E','E','E','E','R','Q','Q'] as SkillKey[]};const wIndex=nativeOptions.Gragas.findIndex(x=>x.spell==='GragasW'&&x.calculation==='EmpoweredAttack');assert.ok(wIndex>=0);const wAction=nativeAction(fW,data,wIndex);assert.equal(nativeDamage(wAction,fW,data,actor,{...target,hp:2000}),140+0.7*actor.ap+140);
@@ -32,9 +32,9 @@ test('Gragas Q standard Summoner\'s Rift minimum and fully fermented impacts are
 test('Gragas Happy Hour heals on cast and respects its level-scaled static cooldown',()=>{
  const s=initialScenario(data);s.player=fighter(data,'Gragas');s.player.level=1;s.player.overrides={hp:1000,mana:500};s.player.initialHP=.5;s.player.automaticAttacks=false;s.duration=20;s.player.actions=[nativeAction(s.player,data,0)];s.enemy.automaticAttacks=false;
  const result=simulate(s,data);assert.equal(result.player.healing,55);assert.equal(result.player.hp,555);
- // defense: Gragas lança Q (HalfFermentedDamage, índice 2) com HP cheio (overrides hp:1000, initialHP padrão = 1).
- // A cura do Happy Hour só ocorre quando hp < máximo; aqui hp == máximo → cura = 0.
- // Incoming de 100 de dano mágico com MR=100 do Gragas → mitigação 50% → 50 de dano líquido → HP final = 950.
+ // defense: Gragas lanca Q (HalfFermentedDamage, indice 2) com HP cheio (overrides hp:1000, initialHP padrao = 1).
+ // A cura do Happy Hour so ocorre quando hp < maximo; aqui hp == maximo -> cura = 0.
+ // Incoming de 100 de dano magico com MR=100 do Gragas -> mitigacao 50% -> 50 de dano liquido -> HP final = 950.
  const defense=initialScenario(data);defense.player=fighter(data,'Gragas');defense.player.level=2;defense.player.skills=['Q','W','E','Q','Q','R','Q','W','Q','W','R','W','W','E','E','R','E','E'] as SkillKey[];defense.player.overrides={hp:1000,mr:100,mana:500};defense.player.automaticAttacks=false;defense.duration=4;defense.player.actions=[nativeAction(defense.player,data,2)];defense.enemy=fighter(data,'Azir');defense.enemy.level=1;defense.enemy.overrides={hp:1000,ap:0,mr:0};defense.enemy.automaticAttacks=false;defense.enemy.actions=[{id:'incoming',at:1,kind:'spell',key:'Q',name:'Incoming',type:'magic',formula:{base:100,ad:0,bonusAD:0,ap:0,ownMaxHP:0,targetMaxHP:0,targetCurrentHP:0,targetMissingHP:0},cooldown:0,cost:0,cast:0,duration:0,hit:1,onHit:false,custom:true,coverage:'testing'}];assert.equal(simulate(defense,data).player.hp,950);
  const empowered=initialScenario(data);empowered.player=fighter(data,'Gragas');empowered.player.level=2;empowered.player.skills=['Q','W','E','Q','Q','R','Q','W','Q','W','R','W','W','E','E','R','E','E'] as SkillKey[];empowered.player.overrides={hp:1000,mana:500};empowered.player.automaticAttacks=false;empowered.duration=3;const empoweredWIndex=nativeOptions.Gragas.findIndex(x=>x.spell==='GragasW'&&x.calculation==='EmpoweredAttack');assert.ok(empoweredWIndex>=0);empowered.player.actions=[nativeAction(empowered.player,data,empoweredWIndex),attackAction(1)];empowered.enemy=fighter(data,'Azir');empowered.enemy.overrides={hp:1000,armor:0,mr:0};empowered.enemy.automaticAttacks=false;const combo=simulate(empowered,data);assert.equal(combo.player.composition.magic,90);
  const mid=initialScenario(data);mid.player=fighter(data,'Gragas');mid.player.level=6;mid.player.skills=['Q','W','E','Q','Q','R','Q','W','Q','W','R','W','W','E','E','R','E','E'] as SkillKey[];mid.player.overrides={hp:1000,mana:500};mid.player.initialHP=.5;mid.player.automaticAttacks=false;mid.duration=20;const q=nativeAction(mid.player,data,0);const midWIndex=nativeOptions.Gragas.findIndex(x=>x.spell==='GragasW'&&x.calculation==='EmpoweredAttack');assert.ok(midWIndex>=0);const wAction=nativeAction(mid.player,data,midWIndex);mid.player.actions=[q,{...wAction,at:9}];mid.enemy.automaticAttacks=false;assert.equal(simulate(mid,data).player.healing,55);
@@ -76,13 +76,13 @@ test('Ezreal exposes only the two patch 26.23 impacts with confirmed damage rows
  assert.deepEqual([...coverage.covered].sort(),['R','W']);
  assert.deepEqual(coverage.missing,['P','Q','E']);
 });
- 
+
 test('Bard adapter metadata remains source-scoped and does not certify a full kit',()=>{
  const a=officialDamageAdapters.find(x=>x.champion==='Bard');
  assert.ok(a?.source.includes('leagueoflegends.com'));
  assert.equal(nativeOptions.Bard.length,1);
  assert.equal(nativeOptions.Ezreal.find(o=>o.key==='R')?.note.includes('patch 26.23'),true);
- assert.match(nativeOptions.Bard[0].note,/colisão, segundo alvo, atordoamento e passiva não simulados/);
+ assert.match(nativeOptions.Bard[0].note,/colisao, segundo alvo, atordoamento e passiva nao simulados/);
 });
 
 test('official adapter registry rejects stale, malformed, duplicate or untraceable rows',()=>{
@@ -106,19 +106,18 @@ test('Master Yi Q exposes two separately scoped official 26.23 damage cases',()=
  assert.equal(nativeOptions.MasterYi[1].automatic,false);
 });
 
-
 test('Illaoi W prepares and consumes its bonus on the next basic attack',()=>{
  const f=fighter(data,'Illaoi');f.level=18;f.skills=['Q','W','E','Q','Q','R','Q','W','Q','W','R','W','W','E','E','R','E','E'] as SkillKey[];
  const actor=statsFor(f,data),base=statsFor({...f,items:[],overrides:{},runes:{...f.runes,shards:[]}},data),target=statsFor(fighter(data,'Azir'),data),state=kitState(f);
  const activate=nativeOptions.Illaoi.findIndex(x=>x.spell==='IllaoiW'&&x.calculation==='Activate');assert.ok(activate>=0);
  const prepared=kitImpact(nativeAction(f,data,activate),f,data,actor,base,target,target.hp,state);assert.ok(prepared?.passive);assert.equal(state.illaoiWExpires,6);
- const hit=kitImpact(attackAction(1),f,data,actor,base,target,target.hp,state);assert.ok(hit);assert.equal(hit.extra[0].name,'W · Harsh Lesson (bônus)');assert.equal(state.illaoiWExpires,0);
+ const hit=kitImpact(attackAction(1),f,data,actor,base,target,target.hp,state);assert.ok(hit);assert.equal(hit.extra[0].name,'W \u00b7 Harsh Lesson (bonus)');assert.equal(state.illaoiWExpires,0);
 });
 
 test('Illaoi spirit health is reduced by damage after the spirit resistance check',()=>{
  const f=fighter(data,'Illaoi');f.level=1;f.skills=['E','Q','W','Q','Q','R','Q','W','Q','W','R','W','W','E','E','R','E','E'] as SkillKey[];
  const s=initialScenario(data);s.player=f;s.player.overrides={hp:1000,mana:500,ad:100};s.player.automaticAttacks=false;s.player.actions=[nativeAction(s.player,data,0),attackAction(1),attackAction(2),attackAction(3)];s.enemy=fighter(data,'Azir');s.enemy.overrides={hp:200,armor:100,mr:0};s.enemy.automaticAttacks=false;s.duration=5;
- const result=simulate(s,data);const hits=result.events.filter(e=>e.source==='Ataque básico');assert.equal(hits.length,3);assert.equal(hits[0].raw,133);assert.equal(hits[1].raw,133);assert.equal(hits[2].raw,133);
+ const result=simulate(s,data);const hits=result.events.filter(e=>e.source==='Ataque basico');assert.equal(hits.length,3);assert.equal(hits[0].raw,133);assert.equal(hits[1].raw,133);assert.equal(hits[2].raw,133);
 });
 
 test('Hecarim W supports four separately timed ticks within one cooldown',()=>{
@@ -126,11 +125,11 @@ test('Hecarim W supports four separately timed ticks within one cooldown',()=>{
  const index=nativeOptions.Hecarim.findIndex(x=>x.calculation==='SingleTick');assert.ok(index>=0);
  s.player.actions=[0,1,2,3].map(at=>({...nativeAction(s.player,data,index),at}));s.player.automaticAttacks=false;
  s.enemy=fighter(data,'Azir');s.enemy.overrides={hp:5000,armor:0,mr:0};s.enemy.automaticAttacks=false;s.duration=5;
- const result=simulate(s,data);const ticks=result.events.filter(e=>e.source==='W · um tick (25% do total)');assert.equal(ticks.length,4);
+ const result=simulate(s,data);const ticks=result.events.filter(e=>e.source==='W \u00b7 um tick (25% do total)');assert.equal(ticks.length,4);
  const ap=statsFor(s.player,data).ap;assert.equal(result.player.composition.magic,240+.8*ap);
 });
 
-test('Heimerdinger Q beam and R+Q Apex turret use Summoner's Rift values',()=>{
+test('Heimerdinger Q beam and R+Q Apex turret use Summoner\'s Rift values',()=>{
  const beam=officialAdapterFor('Heimerdinger','HeimerdingerQ','TurretBeam','16.23.1');assert.ok(beam);
  assert.equal(evaluateOfficialAdapter(beam,5,{ap:100}),175);
  const shot=officialAdapterFor('Heimerdinger','HeimerdingerR','ApexTurretShot','16.23.1');assert.ok(shot);
@@ -187,9 +186,7 @@ test('Gwen, Hecarim, Heimerdinger and Illaoi expose only scoped, source-traceabl
  assert.deepEqual(validateOfficialDamageAdapters(),[]);
 });
 
-
-
-test('Gwen E empowered hit and R recasts are separate modern Summoner's Rift variants',()=>{
+test('Gwen E empowered hit and R recasts are separate modern Summoner\'s Rift variants',()=>{
  const get=(calculation:string)=>{const a=officialAdapterFor('Gwen',calculation==='EmpoweredAttack'?'GwenE':'GwenR',calculation,'16.23.1');assert.ok(a);return a;};
  assert.equal(evaluateOfficialAdapter(get('EmpoweredAttack'),5,{ap:100}),35);
  assert.equal(evaluateOfficialAdapter(get('SecondCast'),3,{ap:100,targetMaxHP:2000}),285+30+0.048*2000);
@@ -202,7 +199,7 @@ test('Gwen E empowered hit and R recasts are separate modern Summoner's Rift var
 
 test('Hecarim E charge bounds, R riders and Heimerdinger E/R upgraded grenade use base SR values',()=>{
  const get=(champion:string,spell:string,calculation:string)=>{const a=officialAdapterFor(champion,spell,calculation,'16.23.1');assert.ok(a,champion+' '+spell+'/'+calculation);return a;};
- // Hecarim Q rank 5 com 100 bAD: 180 + 90% × 100 = 270 (patch 26.03+; era 255 pré-patch 26.11)
+ // Hecarim Q rank 5 com 100 bAD: 180 + 90% x 100 = 270 (patch 26.03+; era 255 pre-patch 26.11)
  assert.equal(evaluateOfficialAdapter(get('Hecarim','HecarimQ','Damage'),5,{ap:0,bonusAD:100}),270);
  assert.equal(evaluateOfficialAdapter(get('Hecarim','HecarimE','MinimumDamage'),5,{ap:0,bonusAD:100}),140);
  assert.equal(evaluateOfficialAdapter(get('Hecarim','HecarimE','MaximumDamage'),5,{ap:0,bonusAD:100}),280);
@@ -216,9 +213,6 @@ test('Hecarim E charge bounds, R riders and Heimerdinger E/R upgraded grenade us
  assert.deepEqual(validateOfficialDamageAdapters(),[]);
 });
 
-
-
-
 test('Graves True Grit, Gwen defensive/offensive states and Heimerdinger passive are applied in base SR stats',()=>{
  const graves=fighter(data,'Graves');graves.level=3;graves.skills=['Q','W','E','Q','Q','R','Q','W','Q','W','R','W','W','E','E','R','E','E'] as SkillKey[];
  const gActor=statsFor(graves,data),gBase=statsFor({...graves,items:[],overrides:{},runes:{...graves.runes,shards:[]}},data),gTarget=statsFor(fighter(data,'Azir'),data),gState=kitState(graves);
@@ -230,11 +224,11 @@ test('Graves True Grit, Gwen defensive/offensive states and Heimerdinger passive
  const wActor=statsFor(gwen,data),wBase=statsFor({...gwen,items:[],overrides:{},runes:{...gwen.runes,shards:[]}},data),wTarget=statsFor(fighter(data,'Azir'),data),wState=kitState(gwen);
  const wIndex=nativeOptions.Gwen.findIndex(x=>x.spell==='GwenW'&&x.calculation==='Activate');assert.ok(wIndex>=0);const w=kitImpact(nativeAction(gwen,data,wIndex),gwen,data,wActor,wBase,wTarget,wTarget.hp,wState);assert.ok(w?.passive);
  const mist=kitActorStats(gwen,wActor,wBase,wState,1);assert.ok(mist.armor>wActor.armor&&mist.mr>wActor.mr);
- // índice 4 = E · Activate (GwenE/Activate → resetAttack=true); índice 3 = W · Activate (passive=true, sem resetAttack)
+ // indice 4 = E Activate (GwenE/Activate -> resetAttack=true); indice 3 = W Activate (passive=true, sem resetAttack)
  const eIndex=nativeOptions.Gwen.findIndex(x=>x.spell==='GwenE'&&x.calculation==='Activate');assert.ok(eIndex>=0);
  const eState=kitImpact(nativeAction(gwen,data,eIndex),gwen,data,mist,wBase,wTarget,wTarget.hp,wState);assert.ok(eState?.resetAttack);
  const empowered=kitActorStats(gwen,wActor,wBase,wState,2);assert.ok(empowered.as>mist.as);
- const empoweredHit=kitImpact(attackAction(2),gwen,data,empowered,wBase,wTarget,wTarget.hp,wState);assert.ok(empoweredHit);assert.deepEqual(empoweredHit.extra.map(x=>x.name),['P · A Thousand Cuts','E · ataque fortalecido']);
+ const empoweredHit=kitImpact(attackAction(2),gwen,data,empowered,wBase,wTarget,wTarget.hp,wState);assert.ok(empoweredHit);assert.deepEqual(empoweredHit.extra.map(x=>x.name),['P \u00b7 A Thousand Cuts','E \u00b7 ataque fortalecido']);
  const heimer=fighter(data,'Heimerdinger');const hActor=statsFor(heimer,data),hBase=statsFor({...heimer,items:[],overrides:{},runes:{...heimer.runes,shards:[]}},data),hState=kitState(heimer);heimer.stacks['heimer-turret-nearby']=1;
  const nearby=kitActorStats(heimer,hActor,hBase,hState,0);assert.ok(Math.abs(nearby.move-hActor.move*1.2)<1e-8);
  const hecarim=fighter(data,'Hecarim');hecarim.level=18;const hca=statsFor(hecarim,data),hcb=statsFor({...hecarim,items:[],overrides:{},runes:{...hecarim.runes,shards:[]}},data),hcState=kitState(hecarim);
@@ -252,7 +246,7 @@ test('Hecarim Rampage consumes active stacks for damage amplification and cooldo
 test('Illaoi Test of Spirit echoes pre-mitigation damage during its seven-second tether',()=>{
  const f=fighter(data,'Illaoi');f.level=1;f.skills=['E','Q','W','Q','Q','R','Q','W','Q','W','R','W','W','E','E','R','E','E'] as SkillKey[];f.actions=[];f.automaticAttacks=false;
  const s=initialScenario(data);s.player=f;s.player.overrides={hp:1000,mana:500,ad:100};s.player.automaticAttacks=false;s.player.actions=[nativeAction(s.player,data,0),attackAction(1)];s.enemy=fighter(data,'Azir');s.enemy.overrides={hp:1000,armor:0,mr:0};s.enemy.automaticAttacks=false;s.duration=3;
- const result=simulate(s,data);const attack=result.events.find(e=>e.source==='Ataque básico');assert.ok(attack);assert.ok(attack.raw>100);assert.ok(result.player.damage>100);
+ const result=simulate(s,data);const attack=result.events.find(e=>e.source==='Ataque basico');assert.ok(attack);assert.ok(attack.raw>100);assert.ok(result.player.damage>100);
 });
 
 test('Graves conservative basic attack baseline uses current first-pellet level scaling',()=>{
@@ -262,7 +256,7 @@ test('Graves conservative basic attack baseline uses current first-pellet level 
  assert.equal(impact.raw,actor.ad*1.1);
 });
 
-test('Graves Summoner's Rift Q, W and R use current modern kit formulas',()=>{
+test('Graves Summoner\'s Rift Q, W and R use current modern kit formulas',()=>{
  const initial=officialAdapterFor('Graves','GravesQ','InitialHit','16.23.1');assert.ok(initial);
  assert.deepEqual(initial.baseByRank,[50,75,100,125,150]);assert.equal(evaluateOfficialAdapter(initial,5,{ap:0,bonusAD:100}),215);
  const det=officialAdapterFor('Graves','GravesQ','Detonation','16.23.1');assert.ok(det);
@@ -274,7 +268,6 @@ test('Graves Summoner's Rift Q, W and R use current modern kit formulas',()=>{
  assert.equal(nativeOptions.Graves.length,6);assert.equal(nativeOptions.Graves[1].automatic,false);assert.equal(nativeOptions.Graves[4].automatic,false);
  assert.equal(kitDeclarations.Graves.abilities.Q.name,'End of the Line');assert.deepEqual(validateOfficialDamageAdapters(),[]);
 });
-
 
 test('every declared impact in batch 02 resolves against the 16.23.1 Summoner\'s Rift adapters',()=>{
  const champions=['Gragas','Graves','Gwen','Hecarim','Heimerdinger','Illaoi'];
