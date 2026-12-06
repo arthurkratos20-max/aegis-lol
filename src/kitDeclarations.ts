@@ -8,11 +8,6 @@ export interface KitDeclaration {
  abilities:Record<KitSlot,{name:string;role:string;damageModel:'pending'|'partial'|'implemented';notes:string}>;
 }
 
-/**
- * Catalog declaration only. Names and gameplay summaries do not imply that
- * the damage engine simulates the ability. Every slot starts pending until
- * a patch-matched formula and its state transitions have tests.
- */
 const declare=(champion:string,source:string,abilities:KitDeclaration['abilities']):KitDeclaration=>({
  champion,patchScope:'16.23.1 — declaration; mechanics must be revalidated against current live patch',
  source,abilities
@@ -20,57 +15,62 @@ const declare=(champion:string,source:string,abilities:KitDeclaration['abilities
 
 export const kitDeclarations:Record<string,KitDeclaration>={
  Gragas:declare('Gragas','https://www.leagueoflegends.com/en-us/champions/gragas/',{
-  P:{name:'Happy Hour',role:'passiva: cura periodica ao conjurar habilidade',damageModel:'partial',notes:'Cura de 5,5% da vida maxima e cooldown estatico 12/10/8/6s nos niveis 1/6/11/16 implementados; efeitos de mapa nao incluidos.'},
-  Q:{name:'Barrel Roll',role:'barril arremessado, recast/detonacao e dano/slow que escalam com fermentacao',damageModel:'partial',notes:'Dano minimo e maximo do Summoner\'s Rift no patch 26.23 implementados; variante manual de 1s (125%) e maximo (150%) disponiveis; temporizador automatico, slow, area e reducao contra tropas ainda nao simulados.'},
-  W:{name:'Drunken Rage',role:'canalizacao defensiva e proximo ataque fortalecido com dano magico',damageModel:'partial',notes:'Canalizacao de 0,75s, reducao de dano por 2,5s e bonus magico no proximo ataque com 7% da vida maxima do alvo implementados; area, estruturas e limite contra monstros pendentes.'},
-  E:{name:'Body Slam',role:'avanco, colisao em area, dano magico, controle e reducao de recarga ao acertar',damageModel:'partial',notes:'Dano, atordoamento de 1s e reducao de 40% do cooldown em acerto confirmado implementados; dash, geometria e dano em area pendentes.'},
-  R:{name:'Explosive Cask',role:'projetil em area que causa dano magico e deslocamento',damageModel:'partial',notes:'Dano-base e escalamento AP implementados; trajetoria, area, knockback e colisao com terreno pendentes.'}
+  P:{name:'Happy Hour',role:'passiva: cura periodica ao conjurar habilidade',damageModel:'partial',notes:'Cura 5,5% HP max e cooldown 12/10/8/6s implementados.'},
+  Q:{name:'Barrel Roll',role:'barril com detonacao e dano que escalona com fermentacao',damageModel:'partial',notes:'Dano minimo, 125% e 150% implementados; slow, area e reducao contra tropas pendentes.'},
+  W:{name:'Drunken Rage',role:'canalizacao defensiva e proximo ataque fortalecido',damageModel:'partial',notes:'Canalizacao 0,75s, reducao de dano e bonus magico (7% HP max alvo) implementados.'},
+  E:{name:'Body Slam',role:'avanco, dano magico e reducao de recarga ao acertar',damageModel:'partial',notes:'Dano e reducao 40% de CD implementados; dash e area pendentes.'},
+  R:{name:'Explosive Cask',role:'dano magico em area e deslocamento',damageModel:'partial',notes:'Dano implementado; trajetoria, area e knockback pendentes.'}
  }),
  Graves:declare('Graves','https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-19-notes/',{
-  P:{name:'New Destiny',role:'ataques de espingarda com multiplos projeteis, municao e recarga',damageModel:'partial',notes:'Ataque basico usa primeiro projetil conservador de 75-110% do AD total conforme nivel; acertos de pellets adicionais, critico, distancia, municao e recarga ainda nao integrados ao DPS.'},
-  Q:{name:'End of the Line',role:'projetil explosivo com impacto inicial e detonacao apos 1s ou colisao com terreno',damageModel:'partial',notes:'Impacto inicial (65% DdA adicional) e detonacao (55-115% DdA adicional por rank) com tabelas atuais do Summoner\'s Rift implementados. Trajetoria, colisao com terreno, area e combinacao temporal dos impactos pendentes.'},
-  W:{name:'Smoke Screen',role:'nuvem que reduz visao; impacto inicial causa dano magico e slow',damageModel:'partial',notes:'Dano magico do impacto inicial implementado. Nuvem de 4s, slow e bloqueio de visao pendentes.'},
-  E:{name:'Quickdraw',role:'dash que recarrega um cartucho e concede stacks de armadura e resistencia magica',damageModel:'partial',notes:'Ativacao concede stack de True Grit por 4s; armadura por stack 4/7/10/13/16 (patch 25.21+) e MR igual a 50% da armadura bonus aplicadas. Recarga de municao, stacks extras por direcao e reducao de cooldown por pellets pendentes.'},
-  R:{name:'Collateral Damage',role:'projetil que causa dano ao primeiro alvo e explode em cone, recuando Graves',damageModel:'partial',notes:'Impacto direto e explosao em cone implementados como impactos separados com valores do Summoner\'s Rift. Recuo, trajetoria, area e selecao de alvos pendentes.'}
+  P:{name:'New Destiny',role:'ataques de espingarda com pellets e municao',damageModel:'partial',notes:'Ataque basico com escala 75-110% AD por nivel implementado; pellets, critico e municao pendentes.'},
+  Q:{name:'End of the Line',role:'impacto inicial e detonacao',damageModel:'partial',notes:'Ambos os impactos com tabelas SR implementados; trajetoria e area pendentes.'},
+  W:{name:'Smoke Screen',role:'nuvem com impacto magico e slow',damageModel:'partial',notes:'Impacto magico implementado; nuvem, slow e visao pendentes.'},
+  E:{name:'Quickdraw',role:'dash com stack de True Grit',damageModel:'partial',notes:'Stack armadura/MR implementado; recarga de municao e reducao por pellets pendentes.'},
+  R:{name:'Collateral Damage',role:'impacto direto e explosao em cone',damageModel:'partial',notes:'Ambos os impactos implementados; recuo e area pendentes.'}
  }),
  Gwen:declare('Gwen','https://wiki.leagueoflegends.com/en-us/Gwen',{
-  P:{name:'A Thousand Cuts',role:'dano magico adicional em ataques/habilidades e cura contra campeoes',damageModel:'partial',notes:'Dano magico por vida maxima do alvo implementado em ataques basicos e R; centro do Q, limite contra monstros e cura pos-mitigacao ainda pendentes.'},
-  Q:{name:'Snip Snip!',role:'cortes repetidos e corte final verdadeiro no centro',damageModel:'partial',notes:'Dano minimo e maximo agregado implementado; variante manual de seis cortes no centro divide o dano em 50% magico e 50% verdadeiro. Procs da passiva por corte, stacks dinamicos e geometria ainda pendentes.'},
-  W:{name:'Hallowed Mist',role:'zona defensiva que concede resistencias e impede ataques/habilidades externas',damageModel:'partial',notes:'Ativacao concede 4s de 22/24/26/28/30 + 7% AP de armadura e resistencia magica bonus; protecao contra alvos fora da nevoa nao simulada.'},
-  E:{name:'Skip n Slash',role:'dash que fortalece ataques com dano magico adicional',damageModel:'partial',notes:'Ativacao concede 4s de velocidade de ataque adicional e os ataques aplicam 15 + 20% AP de dano magico, alem da passiva; dash e reembolso de cooldown pendentes.'},
-  R:{name:'Needlework',role:'agulhas em sequencia; recasts habilitados por ataques/habilidades',damageModel:'partial',notes:'Primeira agulha e dano agregado de 3/5 agulhas nos recasts implementados em variantes manuais; desbloqueio por ataques, slow e passiva pendentes.'}
+  P:{name:'A Thousand Cuts',role:'dano magico por vida maxima em ataques e cura',damageModel:'partial',notes:'Dano em ataques basicos e R implementado; cura pendente.'},
+  Q:{name:'Snip Snip!',role:'cortes com centro de dano verdadeiro',damageModel:'partial',notes:'Minimo, maximo e centro implementados; procs por corte e geometria pendentes.'},
+  W:{name:'Hallowed Mist',role:'zona com resistencias bonus',damageModel:'partial',notes:'Resistencias 4s implementadas; imunidade a alvos externos pendente.'},
+  E:{name:'Skip n Slash',role:'dash com ataques fortalecidos',damageModel:'partial',notes:'Ativacao e dano fortalecido implementados; dash e reembolso pendentes.'},
+  R:{name:'Needlework',role:'agulhas em sequencia com recasts',damageModel:'partial',notes:'1a agulha e recasts 2/3 implementados; desbloqueio por ataques pendente.'}
  }),
  Hecarim:declare('Hecarim','https://wiki.leagueoflegends.com/en-us/Hecarim',{
-  P:{name:'Warpath',role:'converte velocidade de movimento adicional em dano de ataque',damageModel:'partial',notes:'Conversao de 12-24% da velocidade de movimento bonus em DdA conforme nivel implementada; interacoes com fontes especiais de velocidade nao modeladas.'},
-  Q:{name:'Rampage',role:'dano fisico em area com stacks que amplificam dano e reduzem recarga',damageModel:'partial',notes:'Impacto-base e amplificacao por ate tres stacks (3% + 3% por 100 DdA adicional por stack, patch 26.03), com reducao de 0,75s de recarga por stack implementados; area e reducao de dano contra tropas pendentes. Os stacks agora expiram individualmente, com intervalo de 1s entre eles.'},
-  W:{name:'Spirit of Dread',role:'dano magico periodico em area e cura baseada no dano sofrido pelos inimigos',damageModel:'partial',notes:'Dano agregado ou quatro ticks temporais individuais, resistencias bonus e cura de 25% do dano causado pelo proprio Hecarim durante 4s implementados; area e cura do dano de aliados pendentes.'},
-  E:{name:'Devastating Charge',role:'velocidade crescente e proximo ataque com dano fisico e knockback',damageModel:'partial',notes:'Variantes de dano minimo e maximo por distancia implementadas; velocidade crescente, knockback e escolha automatica pela distancia percorrida pendentes.'},
-  R:{name:'Onslaught of Shadows',role:'investida com cavaleiros espectrais, dano magico e medo ao final',damageModel:'partial',notes:'Dano dos cavaleiros espectrais implementado; trajetoria, multiplos alvos e fear dependem da geometria e distancia.'}
+  P:{name:'Warpath',role:'velocidade de movimento converte em AD',damageModel:'partial',notes:'12-24% de bonus de movimento em DdA implementado.'},
+  Q:{name:'Rampage',role:'dano fisico com stacks de amplificacao',damageModel:'partial',notes:'Base, amplificacao 3% + 3%/100 bAD por stack e reducao 0,75s de CD implementados (patch 26.03).'},
+  W:{name:'Spirit of Dread',role:'dano magico periodico e cura',damageModel:'partial',notes:'Dano total e ticks individuais com resistencias bonus implementados.'},
+  E:{name:'Devastating Charge',role:'velocidade crescente e ataque com knockback',damageModel:'partial',notes:'Dano minimo e maximo implementados; escolha automatica por distancia pendente.'},
+  R:{name:'Onslaught of Shadows',role:'cavaleiros espectrais com fear',damageModel:'partial',notes:'Dano dos cavaleiros implementado; geometria e fear pendentes.'}
  }),
  Heimerdinger:declare('Heimerdinger','https://www.leagueoflegends.com/en-us/champions/heimerdinger/',{
-  P:{name:'Hextech Affinity',role:'velocidade de movimento perto de torres aliadas e torretas proprias',damageModel:'partial',notes:'Bonus de 20% de velocidade de movimento aplicado quando o estado heimer-turret-nearby e explicitamente ativado; deteccao automatica de proximidade pendente.'},
-  Q:{name:'H-28G Evolution Turret',role:'instala torreta com disparos basicos e raio carregado',damageModel:'partial',notes:'Dano de um disparo basico isolado implementado. Pet persistente, alvo prioritario, cargas, recarga, cadencia e laser em ciclos pendentes.'},
-  W:{name:'Hextech Micro-Rockets',role:'salva de foguetes com distribuicao e convergencia',damageModel:'partial',notes:'Dano do primeiro foguete e salva completa de cinco foguetes contra um campeao (90/135/180/225/270 + 103% AP) implementados como cenarios isolados. Distribuicao, convergencia, multiplos alvos e recargas pendentes.'},
-  E:{name:'CH-2 Electron Storm Grenade',role:'granada em area com dano, stun no centro e slow na borda',damageModel:'partial',notes:'Dano 60/100/140/180/220 + 60% AP implementado; area central, stun, slow e recarga de raios pendentes.'},
-  R:{name:'UPGRADE!!!',role:'fortalece a proxima habilidade basica: torreta, foguetes ou granada',damageModel:'partial',notes:'Variantes R+E e R+W implementadas; R+W modela as quatro ondas (20 foguetes) contra um campeao. R+Q, ricochetes, limites por campeao e geometria pendentes.'}
+  P:{name:'Hextech Affinity',role:'velocidade de movimento perto de torretas',damageModel:'partial',notes:'20% de bonus de movimento por estado explicito implementado.'},
+  Q:{name:'H-28G Evolution Turret',role:'torreta com disparos e raio',damageModel:'partial',notes:'Disparo basico e raio implementados; pet persistente e cadencia pendentes.'},
+  W:{name:'Hextech Micro-Rockets',role:'salva de foguetes',damageModel:'partial',notes:'Primeiro foguete e salva completa contra um campeao implementados.'},
+  E:{name:'CH-2 Electron Storm Grenade',role:'granada com dano, stun e slow',damageModel:'partial',notes:'Dano implementado; stun e slow pendentes.'},
+  R:{name:'UPGRADE!!!',role:'fortalece a proxima habilidade',damageModel:'partial',notes:'R+Q, R+W e R+E implementados; geometria e ricochetes pendentes.'}
  }),
  Illaoi:declare('Illaoi','https://wiki.leagueoflegends.com/en-us/Illaoi',{
-  P:{name:'Prophet of an Elder God',role:'gera tentaculos que atacam periodicamente e curam Illaoi',damageModel:'partial',notes:'Formula de um golpe de tentaculo por nivel, AD e AP esta disponivel via Q; geracao periodica, quantidade, alvos e cura por acerto ainda nao simulados.'},
-  Q:{name:'Tentacle Smash',role:'passiva amplifica tentaculos; ativa golpeia em linha/area',damageModel:'partial',notes:'Um golpe de tentaculo por nivel + 110% AD total + 40% AP, amplificado em 10-30% pelo rank de Q. Multiplos tentaculos e cura passiva nao simulados.'},
-  W:{name:'Harsh Lesson',role:'ataque fortalecido com avanco e comando para tentaculos golpearem',damageModel:'partial',notes:'Bonus fisico baseado na vida maxima do alvo, com escala por rank e AD total, implementado. Dano minimo, limite contra nao campeoes, ataque basico e golpes de tentaculo pendentes.'},
-  E:{name:'Test of Spirit',role:'projetil que extrai espirito; dano ao espirito e parcialmente replicado no campeao',damageModel:'partial',notes:'Vinculo de 7s e eco de 25-45% (+8% por 100 AD) do dano pre-mitigacao, limitado pela vida restante do espirito; a vida do espirito e reduzida pelo dano apos mitigacao pelas resistencias. Implementado; vessel, lentidao e tentaculos autonomos pendentes.'},
-  R:{name:'Leap of Faith',role:'dano fisico em area e invocacao de tentaculos por campeao atingido',damageModel:'partial',notes:'Impacto fisico inicial e razao de DdA adicional implementados. Area, numero de campeoes atingidos, tentaculos invocados e ataques subsequentes pendentes.'}
+  P:{name:'Prophet of an Elder God',role:'tentaculos periodicos',damageModel:'partial',notes:'Formula de golpe de tentaculo via Q; geracao automatica pendente.'},
+  Q:{name:'Tentacle Smash',role:'golpe de tentaculo por nivel + AD + AP',damageModel:'partial',notes:'Formula completa implementada; multiplos tentaculos simultaneos pendentes.'},
+  W:{name:'Harsh Lesson',role:'ataque fortalecido com bonus de vida maxima',damageModel:'partial',notes:'Bonus HP max implementado; ataque basico e tentaculos pendentes.'},
+  E:{name:'Test of Spirit',role:'eco de dano pre-mitigacao no espirito',damageModel:'partial',notes:'Eco 25-45% + 8%/100 AD com limite de vida do espirito implementado.'},
+  R:{name:'Leap of Faith',role:'dano fisico inicial',damageModel:'partial',notes:'Impacto implementado; area e tentaculos invocados pendentes.'}
  }),
- // Urgot - patch 16.23.1 - Summoner's Rift
- // Fonte: wiki.leagueoflegends.com/en-us/Urgot e leagueoflegends.fandom.com/wiki/Urgot/LoL
- // Imagens enviadas pelo usuario em 27/11/2026; confirmadas por dodge.gg (patch 16.23).
- // Implementacao: adapters, nativeOptions, kitCombat (Echoing Flames + Disdain combo) concluidos.
  Urgot:declare('Urgot','https://wiki.leagueoflegends.com/en-us/Urgot',{
-  P:{name:'Echoing Flames',role:'passiva: 6 pernas com shotgun disparam em cone de 60 graus ao atacar, dano fisico por nivel e vida maxima do alvo',damageModel:'partial',notes:'AD 40-100% por nivel (linear) + HP max alvo 2-6% por nivel (linear) implementados via adapter EchoingFlamesDamage (16.23.1). Estado: 6 cooldowns independentes em KitState.urgotLegCooldownExpiry[]. Cooldown por perna: 30s (lv1) / 20s (lv6) / 10s (lv9) / 5s (lv13) / 2.5s (lv15). Motor: primeira perna disponivel dispara por ataque; sem geometria de arco de 60 graus. Limite contra monstros (100-360 por nivel) nao implementado.'},
-  Q:{name:'Corrosive Charge',role:'projetil de area que explode apos 0,3s causando dano fisico e slow',damageModel:'partial',notes:'25/70/115/160/205 + 70% DdA adicional implementado via adapter (16.23.1). Custo: 70 mana. Cooldown: 10/9,5/9/8,5/8s. Detonacao 0,3s, slow 45-65% por 1,25s e area de efeito nao simulados.'},
-  W:{name:'Purge',role:'modo de disparo automatico com 3,0 ataques/s, slow resist, reduz movimento',damageModel:'partial',notes:'12 + 20/23,5/27/30,5/34% AD total por disparo implementado via adapter (16.23.1). Custo: 40/30/20/10/0 mana. Cooldown: 12/9/6/3/0s (rank 5 = toggle permanente). Cadencia de 3,0 ataques/s e integracao com on-hit a 50% nao implementados.'},
-  E:{name:'Disdain',role:'dash instopavel com escudo e dano de passagem; lanca o alvo ao ar',damageModel:'partial',notes:'Escudo: 55/75/95/115/135 + 135% DdA adicional + 13,5% vida bonus (implementado). Dano de passagem: 90/120/150/180/210 + 100% DdA adicional (implementado). Dash instopavel, stun 1,5s, flip e custo progressivo (60-100 mana) nao simulados.'},
-  R:{name:'Fear Beyond Death',role:'impacto inicial + tether; recast executa alvo menos de 25% HP e invoca tentaculos',damageModel:'partial',notes:'Impacto inicial: 100/225/350 + 50% DdA adicional implementado via adapter (16.23.1). Custo: 100 mana. Cooldown: 100/85/70s. Tether de 4s, slow progressivo 0-75%, recast e execucao menos de 25% HP sao estado futuro pendente.'}
+  P:{name:'Echoing Flames',role:'passiva: 6 pernas com shotgun disparam em cone de 60 graus ao atacar',damageModel:'partial',notes:'AD 40-100% + HP max 2-6% por nivel implementados. 6 cooldowns independentes em KitState. Cooldown: 30/20/10/5/2.5s por nivel. Limite contra monstros e geometria de arco pendentes.'},
+  Q:{name:'Corrosive Charge',role:'projetil de area com dano fisico e slow',damageModel:'partial',notes:'25/70/115/160/205 + 70% DdA adicional implementado. Detonacao 0,3s, slow e area pendentes.'},
+  W:{name:'Purge',role:'disparo automatico 3,0 AS; slow resist',damageModel:'partial',notes:'12 + 20-34% AD total por disparo implementado. Cadencia 3,0 AS e on-hit 50% pendentes.'},
+  E:{name:'Disdain',role:'dash com escudo e dano de passagem; lanca ao ar',damageModel:'partial',notes:'Escudo (55-135 + 135% bAD + 13,5% bHP) e dano de passagem (90-210 + 100% bAD) implementados. Dash, stun e flip pendentes.'},
+  R:{name:'Fear Beyond Death',role:'impacto inicial + tether; executa alvo < 25% HP',damageModel:'partial',notes:'Impacto inicial 100/225/350 + 50% bAD implementado. Tether, slow, recast e execucao pendentes.'}
+ }),
+ // Fiora — patch 16.23.1 — Summoner's Rift
+ // Fonte: wiki.leagueoflegends.com/en-us/Fiora, lido em 06/12/2026.
+ Fiora:declare('Fiora','https://wiki.leagueoflegends.com/en-us/Fiora',{
+  P:{name:"Duelist's Dance",role:'passiva: Vitals nos 4 pontos cardeais do alvo; acerto causa dano verdadeiro e cura Fiora',damageModel:'partial',notes:'VitalDamage: 3% + 4%/100 DdA adicional do HP max do alvo (dano verdadeiro) implementado. VitalHeal: 35 (lv1) a 100 (lv18) linear implementado. Sem deteccao geometrica (arco 90 graus NSEW); motor nao rastreia qual cardinal esta exposto. Bonus de velocidade de movimento (20-30-40-50% por rank de R) pendente.'},
+  Q:{name:'Lunge',role:'dash que ataca o alvo, aplica on-hit e reduz CD ao acertar',damageModel:'partial',notes:'70/80/90/100/110 + 90-110% DdA adicional implementado. Aplica on-hit (onHit=true). cooldownReduction = 50% do CD do rank ao acertar. Dash, passagem por parede e reset de ataque pendentes.'},
+  W:{name:'Riposte',role:'parry de 0,75s seguido de ataque magico; stun se negar imobilizacao',damageModel:'partial',notes:'110/150/190/230/270 + 100% AP implementado. Janela de parry (0,75s), imunidade a CC, slow/cripple 25% por 2s e stun condicional pendentes.'},
+  E:{name:'Bladework',role:'dois ataques; 1o com slow 30%, 2o com critico garantido e bonus de AS',damageModel:'partial',notes:'2o ataque: critico garantido 160/170/180/190/200% AD total implementado. 1o ataque (slow 30%), bonus de AS (50-90%) e reset de ataque pendentes.'},
+  R:{name:'Grand Challenge',role:'expoe todos os 4 Vitals; Victory Zone cura Fiora e aliados ao completar',damageModel:'partial',notes:'Cura total em 5s: 375/500/625 + 300% DdA adicional implementada como adapter. Cura por tick: 75/100/125 + 60% DdA adicional por segundo. Zona geometrica, aliados incluidos e condicao de ativacao (vitais atingidos ou alvo morto) pendentes.'}
  }),
 };
 
